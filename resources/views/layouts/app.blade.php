@@ -99,6 +99,9 @@
                                 <i class="fa-solid fa-wallet mr-1.5 text-emerald-400"></i> Ví nạp tiền
                             </a>
                         @endauth
+                        <a href="{{ route('faq.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('faq.*') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
+                            <i class="fa-solid fa-circle-question mr-1.5 text-amber-400"></i> Hỏi đáp & Hỗ trợ
+                        </a>
                     </nav>
                 </div>
 
@@ -168,10 +171,19 @@
                                     <a href="{{ route('admin.taxonomies.index') }}" class="flex items-center px-4 py-2.5 text-sm text-fuchsia-300 hover:bg-slate-800 transition-colors">
                                         <i class="fa-solid fa-folder-plus w-5 mr-2"></i> Thêm Danh Mục
                                     </a>
+                                    <a href="{{ route('admin.contacts.index') }}" class="flex items-center px-4 py-2.5 text-sm text-amber-300 hover:bg-slate-800 transition-colors">
+                                        <i class="fa-solid fa-inbox w-5 mr-2"></i> Hộp Thư Hỗ Trợ
+                                    </a>
                                 @elseif(Auth::user()->isOrganizer())
                                     <div class="border-t border-slate-800/80 my-1"></div>
                                     <a href="{{ route('organizer.dashboard') }}" class="flex items-center px-4 py-2.5 text-sm text-purple-300 hover:bg-slate-800 transition-colors">
                                         <i class="fa-solid fa-calendar-plus w-5 mr-2"></i> Quản lý Concert
+                                    </a>
+                                    <a href="{{ route('organizer.discounts.index') }}" class="flex items-center px-4 py-2.5 text-sm text-fuchsia-300 hover:bg-slate-800 transition-colors">
+                                        <i class="fa-solid fa-tags w-5 mr-2"></i> Mã Giảm Giá
+                                    </a>
+                                    <a href="{{ route('organizer.finance') }}" class="flex items-center px-4 py-2.5 text-sm text-emerald-300 hover:bg-slate-800 transition-colors">
+                                        <i class="fa-solid fa-wallet w-5 mr-2"></i> Doanh thu & Rút tiền
                                     </a>
                                 @else
                                     <div class="border-t border-slate-800/80 my-1"></div>

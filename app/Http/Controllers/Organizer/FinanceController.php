@@ -13,27 +13,55 @@ use Illuminate\View\View;
 
 class FinanceController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $organizer = Auth::user();
 
-        $events = Event::with('orders.tickets')
-            ->where('organizer_id', $organizer->id)
-            ->get();
-
-        $eventIds = $events->pluck('id');
-        $paidOrders = Order::whereIn('event_id', $eventIds)->where('status', 'paid')->get();
-        $totalRevenue = $paidOrders->sum('total_amount');
+        // 1. Overall Financial Summary (not affected by search filters)
+        $allEventIds = Event::where('organizer_id', $organizer->id)->pluck('id');
+        $totalRevenue = Order::whereIn('event_id', $allEventIds)->where('status', 'paid')->sum('total_amount');
 
         $withdrawals = Withdrawal::where('user_id', $organizer->id)->latest()->get();
         $withdrawnOrPending = $withdrawals->whereIn('status', ['approved', 'pending'])->sum('amount');
         $availableBalance = max(0, $totalRevenue - $withdrawnOrPending);
 
+        // 2. Query Events with filters & Top-to-Bottom sorting
+        $query = Event::with('orders.tickets')
+            ->where('organizer_id', $organizer->id)
+            ->withSum(['orders as paid_revenue' => function ($q) {
+                $q->where('status', 'paid');
+            }], 'total_amount');
+
+        // Filter by Event ID
+        if ($request->filled('event_id')) {
+            $query->where('id', $request->event_id);
+        }
+
+        // Filter by Event Name
+        if ($request->filled('search')) {
+            $keyword = '%'.$request->search.'%';
+            $query->where('title', 'like', $keyword);
+        }
+
+        // Sort: Default revenue Top to Bottom (highest to lowest)
+        $sort = $request->get('sort', 'revenue_desc');
+        if ($sort === 'revenue_asc') {
+            $query->orderBy('paid_revenue', 'asc');
+        } elseif ($sort === 'latest') {
+            $query->latest();
+        } else {
+            // Default: revenue_desc (Top to Bottom)
+            $query->orderByDesc('paid_revenue');
+        }
+
+        $events = $query->paginate(10)->withQueryString();
+
         return view('organizer.finance.index', compact(
             'events',
             'totalRevenue',
             'availableBalance',
-            'withdrawals'
+            'withdrawals',
+            'sort'
         ));
     }
 

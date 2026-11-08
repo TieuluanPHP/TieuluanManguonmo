@@ -109,14 +109,56 @@
             
             <!-- Revenue per Event Breakdown -->
             <div class="bg-slate-900/90 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl">
-                <h3 class="text-base font-bold text-white mb-4 flex items-center">
-                    <i class="fa-solid fa-chart-line text-indigo-400 mr-2"></i> Báo Cáo Doanh Thu Từng Concert
-                </h3>
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                    <h3 class="text-base font-bold text-white flex items-center">
+                        <i class="fa-solid fa-chart-line text-indigo-400 mr-2"></i> Báo Cáo Doanh Thu Từng Concert
+                    </h3>
+                    <span class="text-xs font-semibold text-slate-400 flex items-center">
+                        <i class="fa-solid fa-arrow-down-wide-short text-emerald-400 mr-1.5"></i> Sắp xếp Top to Bottom
+                    </span>
+                </div>
+
+                <!-- Filter & Search Toolbar -->
+                <form action="{{ route('organizer.finance') }}" method="GET" class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 mb-6 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div class="sm:col-span-4">
+                        <label for="search" class="block text-[11px] font-semibold text-slate-400 mb-1">Tên sự kiện</label>
+                        <input type="text" id="search" name="search" value="{{ request('search') }}" placeholder="Tìm theo tên concert..."
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label for="event_id" class="block text-[11px] font-semibold text-slate-400 mb-1">Mã sự kiện (#ID)</label>
+                        <input type="number" id="event_id" name="event_id" value="{{ request('event_id') }}" placeholder="Nhập ID (VD: 1, 2)..."
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label for="sort" class="block text-[11px] font-semibold text-slate-400 mb-1">Sắp xếp doanh thu</label>
+                        <select id="sort" name="sort"
+                            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <option value="revenue_desc" {{ request('sort', 'revenue_desc') === 'revenue_desc' ? 'selected' : '' }}>Cao nhất trước (Top -> Bottom)</option>
+                            <option value="revenue_asc" {{ request('sort') === 'revenue_asc' ? 'selected' : '' }}>Thấp nhất trước (Bottom -> Top)</option>
+                            <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>Mới nhất</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2 flex items-end space-x-1.5">
+                        <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold shadow hover:from-purple-500 hover:to-indigo-500 transition-all flex items-center justify-center">
+                            <i class="fa-solid fa-filter mr-1"></i> Lọc
+                        </button>
+                        @if(request()->hasAny(['search', 'event_id', 'sort']))
+                            <a href="{{ route('organizer.finance') }}" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white text-xs font-bold transition-colors" title="Đặt lại">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </a>
+                        @endif
+                    </div>
+                </form>
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm text-slate-300">
                         <thead class="text-xs uppercase bg-slate-950/60 text-slate-400 border-b border-slate-800">
                             <tr>
+                                <th class="py-3 px-4">Mã</th>
                                 <th class="py-3 px-4">Tên Concert</th>
                                 <th class="py-3 px-4 text-center">Vé đã bán</th>
                                 <th class="py-3 px-4 text-right">Tổng doanh thu</th>
@@ -125,10 +167,13 @@
                         <tbody class="divide-y divide-slate-800/60">
                             @forelse($events as $event)
                                 @php
-                                    $rev = $event->orders->where('status', 'paid')->sum('total_amount');
+                                    $rev = (float) ($event->paid_revenue ?? 0);
                                     $sold = $event->orders->where('status', 'paid')->sum(function($o) { return $o->tickets()->count(); });
                                 @endphp
                                 <tr class="hover:bg-slate-800/40 transition-colors">
+                                    <td class="py-3 px-4 font-mono font-bold text-fuchsia-400 text-xs">
+                                        #{{ $event->id }}
+                                    </td>
                                     <td class="py-3 px-4 font-bold text-white">
                                         {{ $event->title }}
                                         <span class="block text-xs font-normal text-slate-400">{{ $event->event_date->format('d/m/Y') }}</span>
@@ -142,11 +187,15 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="3" class="py-6 text-center text-xs text-slate-500">Chưa có concert nào.</td>
+                                    <td colspan="4" class="py-6 text-center text-xs text-slate-500">Không tìm thấy concert nào phù hợp.</td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+
+                <div class="mt-4">
+                    {{ $events->links() }}
                 </div>
             </div>
 

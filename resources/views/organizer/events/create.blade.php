@@ -399,7 +399,76 @@
 
         </div>
 
-        <!-- PHẦN 3: GỬI DUYỆT -->
+        <!-- PHẦN 3: VOUCHER MỞ BÁN (TÙY CHỌN) -->
+        <div class="bg-slate-900/90 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl space-y-5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+                <div class="flex items-center space-x-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-fuchsia-600 text-white flex items-center justify-center text-xs">3</span>
+                    <h2 class="text-lg font-bold text-white flex items-center">
+                        <i class="fa-solid fa-gift text-fuchsia-400 mr-2"></i> Khuyến Mãi Mở Bán (Tùy chọn)
+                    </h2>
+                </div>
+                <span class="text-xs text-slate-400 font-semibold">Tạo voucher ngay lúc launch sự kiện</span>
+            </div>
+
+            <!-- Checkbox to toggle voucher inputs -->
+            <label class="flex items-center space-x-3 p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 cursor-pointer transition-colors">
+                <input type="checkbox" id="toggleInitialVoucher" onchange="document.getElementById('initialVoucherFields').classList.toggle('hidden', !this.checked)" {{ old('voucher_code') ? 'checked' : '' }} class="w-4 h-4 rounded text-fuchsia-600 focus:ring-fuchsia-500 bg-slate-900 border-slate-700">
+                <span class="text-xs font-bold text-white">Tạo ngay mã giảm giá mở bán cho concert này (hoặc có thể tạo sau ở mục Quản lý Voucher)</span>
+            </label>
+
+            <!-- Fields container -->
+            <div id="initialVoucherFields" class="{{ old('voucher_code') ? '' : 'hidden' }} p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="voucher_code" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                            Mã Giảm Giá (Code)
+                        </label>
+                        <input type="text" id="voucher_code" name="voucher_code" value="{{ old('voucher_code') }}" placeholder="Ví dụ: OPENING15, EARLYBIRD"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono uppercase text-xs focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                        @error('voucher_code')
+                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="voucher_percent" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                            Tỷ Lệ Giảm Giá (%)
+                        </label>
+                        <div class="relative flex items-center">
+                            <input type="number" id="voucher_percent" name="voucher_percent" min="1" max="100" value="{{ old('voucher_percent', 15) }}"
+                                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                            <span class="absolute right-3.5 text-slate-400 font-bold text-xs">%</span>
+                        </div>
+                        @error('voucher_percent')
+                            <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                        Điều Kiện Áp Dụng Mã
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label class="flex items-center p-3 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-600">
+                            <input type="radio" name="voucher_type" value="first_time" {{ old('voucher_type') === 'first_time' ? 'checked' : '' }} class="text-fuchsia-600">
+                            <span class="ml-2 text-xs text-slate-200 font-medium">Mua lần đầu</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-600">
+                            <input type="radio" name="voucher_type" value="min_tickets" {{ old('voucher_type') === 'min_tickets' ? 'checked' : '' }} class="text-fuchsia-600">
+                            <span class="ml-2 text-xs text-slate-200 font-medium">Từ 2 vé trở lên</span>
+                        </label>
+                        <label class="flex items-center p-3 rounded-xl bg-slate-900 border border-slate-700 cursor-pointer hover:border-slate-600">
+                            <input type="radio" name="voucher_type" value="sponsor" {{ old('voucher_type', 'sponsor') === 'sponsor' ? 'checked' : '' }} class="text-fuchsia-600">
+                            <span class="ml-2 text-xs text-slate-200 font-medium">BTC tài trợ</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHẦN 4: GỬI DUYỆT -->
         <div class="p-6 rounded-3xl bg-purple-950/30 border border-purple-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
             <div class="text-xs text-slate-300 space-y-1">
                 <p class="font-bold text-white flex items-center"><i class="fa-solid fa-shield-halved text-purple-400 mr-2"></i> Lưu ý phê duyệt:</p>

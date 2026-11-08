@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Artist;
 use App\Models\Category;
 use App\Models\Event;
+use App\Models\Review;
 use App\Models\Venue;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -50,6 +51,26 @@ class HomeController extends Controller
             ->latest('event_date')
             ->first();
 
-        return view('home', compact('events', 'categories', 'venues', 'artists', 'featuredEvent'));
+        // Platform-wide rating statistics
+        $averageRating = Review::avg('rating');
+        $totalReviews = Review::count();
+        $averageRatingFormatted = $averageRating ? number_format($averageRating, 1) : '5.0';
+
+        $featuredReviews = Review::with(['user', 'order.event'])
+            ->whereNotNull('comment')
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('home', compact(
+            'events',
+            'categories',
+            'venues',
+            'artists',
+            'featuredEvent',
+            'averageRatingFormatted',
+            'totalReviews',
+            'featuredReviews'
+        ));
     }
 }

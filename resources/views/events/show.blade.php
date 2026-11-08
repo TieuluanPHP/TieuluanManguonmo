@@ -324,6 +324,18 @@
                 </div>
             @endif
 
+            <!-- Discount Code Input -->
+            <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
+                <label for="discount_code" class="block text-xs font-bold text-slate-300 flex items-center justify-between">
+                    <span><i class="fa-solid fa-tag text-fuchsia-400 mr-1.5"></i> Mã Giảm Giá / Voucher (Nếu có)</span>
+                    <span class="text-[10px] text-slate-500 font-normal">Tự động trừ tiền khi xác nhận</span>
+                </label>
+                <div class="relative">
+                    <input type="text" id="discount_code" name="discount_code" placeholder="Nhập mã ví dụ: WELCOME20, COMBO15..."
+                        class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                </div>
+            </div>
+
             <!-- Order Total & Wallet Comparison Box -->
             <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                 <div class="flex items-center justify-between text-xs text-slate-400">

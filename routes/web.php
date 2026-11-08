@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ContactController as AdminContactController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EventModerationController;
 use App\Http\Controllers\Admin\OrganizerModerationController;
@@ -8,11 +9,14 @@ use App\Http\Controllers\Admin\WithdrawalModerationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\EventDetailController;
+use App\Http\Controllers\FaqController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Organizer\DashboardController as OrganizerDashboardController;
+use App\Http\Controllers\Organizer\DiscountController as OrganizerDiscountController;
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\FinanceController as OrganizerFinanceController;
 use App\Http\Controllers\OrganizerRequestController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\WalletController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +28,8 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/events/{slug}', [EventDetailController::class, 'show'])->name('events.show');
+Route::get('/faq', [FaqController::class, 'index'])->name('faq.index');
+Route::post('/faq/contact', [FaqController::class, 'submitContact'])->name('faq.contact.store');
 
 // AJAX API for Seat & Dropdown Selector
 Route::get('/api/events/{id}/ticket-types', [EventDetailController::class, 'apiTicketTypes'])->name('api.ticket-types');
@@ -53,6 +59,7 @@ Route::middleware('auth')->group(function () {
     // Booking & Tickets
     Route::post('/booking/checkout', [BookingController::class, 'checkout'])->name('booking.checkout');
     Route::get('/my-tickets', [TicketController::class, 'myTickets'])->name('tickets.my');
+    Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
 
     // Partner Onboarding Request
     Route::get('/become-organizer', [OrganizerRequestController::class, 'show'])->name('organizer.request');
@@ -79,6 +86,12 @@ Route::prefix('organizer')
         // Finance & Payout Withdrawals
         Route::get('/finance', [OrganizerFinanceController::class, 'index'])->name('finance');
         Route::post('/withdraw', [OrganizerFinanceController::class, 'requestWithdraw'])->name('withdraw.post');
+
+        // Discount Coupons Management
+        Route::get('/discounts', [OrganizerDiscountController::class, 'index'])->name('discounts.index');
+        Route::get('/discounts/create', [OrganizerDiscountController::class, 'create'])->name('discounts.create');
+        Route::post('/discounts', [OrganizerDiscountController::class, 'store'])->name('discounts.store');
+        Route::post('/discounts/{id}/toggle', [OrganizerDiscountController::class, 'toggle'])->name('discounts.toggle');
     });
 
 /*
@@ -114,4 +127,8 @@ Route::prefix('admin')
         Route::post('/taxonomies/category', [TaxonomyController::class, 'storeCategory'])->name('taxonomies.category.store');
         Route::post('/taxonomies/venue', [TaxonomyController::class, 'storeVenue'])->name('taxonomies.venue.store');
         Route::post('/taxonomies/artist', [TaxonomyController::class, 'storeArtist'])->name('taxonomies.artist.store');
+
+        // Customer Support & Contact Messages
+        Route::get('/contacts', [AdminContactController::class, 'index'])->name('contacts.index');
+        Route::post('/contacts/{id}/status', [AdminContactController::class, 'updateStatus'])->name('contacts.status');
     });

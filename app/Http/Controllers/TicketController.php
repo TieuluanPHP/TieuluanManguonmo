@@ -12,7 +12,7 @@ class TicketController extends Controller
     {
         $user = Auth::user();
 
-        $tickets = Ticket::with(['order.event.venue', 'ticketType', 'seat'])
+        $tickets = Ticket::with(['order.event.venue', 'order.review', 'ticketType', 'seat'])
             ->where('user_id', $user->id)
             ->latest()
             ->paginate(10);

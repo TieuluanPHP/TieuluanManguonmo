@@ -75,25 +75,45 @@
                         </div>
 
                         <!-- Seat Position & Order Info -->
-                        <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center gap-4 text-xs">
-                            <div class="flex items-center space-x-2">
-                                <span class="text-slate-400">Vị trí:</span>
-                                @if($ticket->seat)
-                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-600/20 text-indigo-300 font-extrabold border border-indigo-500/30">
-                                        <i class="fa-solid fa-chair mr-1"></i> Ghế: {{ $ticket->seat->seat_code }} (Hàng {{ $ticket->seat->row_number }})
-                                    </span>
-                                @else
-                                    <span class="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 font-extrabold border border-emerald-500/30">
-                                        <i class="fa-solid fa-users mr-1"></i> Vé Đứng Tự Do (GA)
-                                    </span>
-                                @endif
+                        <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4 text-xs">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-slate-400">Vị trí:</span>
+                                    @if($ticket->seat)
+                                        <span class="px-2.5 py-1 rounded-lg bg-indigo-600/20 text-indigo-300 font-extrabold border border-indigo-500/30">
+                                            <i class="fa-solid fa-chair mr-1"></i> Ghế: {{ $ticket->seat->seat_code }} (Hàng {{ $ticket->seat->row_number }})
+                                        </span>
+                                    @else
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-600/20 text-emerald-300 font-extrabold border border-emerald-500/30">
+                                            <i class="fa-solid fa-users mr-1"></i> Vé Đứng Tự Do (GA)
+                                        </span>
+                                    @endif
+                                </div>
+
+                                <div class="text-slate-400">
+                                    Mã đơn: <span class="font-bold text-white">#{{ $ticket->order_id }}</span>
+                                </div>
+                                <div class="text-slate-400">
+                                    Ngày mua: <span class="font-bold text-white">{{ $ticket->created_at->format('d/m/Y H:i') }}</span>
+                                </div>
                             </div>
 
-                            <div class="text-slate-400">
-                                Mã đơn: <span class="font-bold text-white">#{{ $ticket->order_id }}</span>
-                            </div>
-                            <div class="text-slate-400">
-                                Ngày mua: <span class="font-bold text-white">{{ $ticket->created_at->format('d/m/Y H:i') }}</span>
+                            <!-- Review Status / Action -->
+                            <div>
+                                @if($ticket->order->status === 'paid')
+                                    @if($ticket->order->review)
+                                        <div class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                                            <i class="fa-solid fa-star text-amber-400 text-xs"></i>
+                                            <span class="font-bold">{{ number_format($ticket->order->review->rating, 1) }} / 5.0</span>
+                                            <span class="text-[10px] text-slate-400 font-normal">· Đã đánh giá</span>
+                                        </div>
+                                    @else
+                                        <button type="button" onclick="openReviewModal({{ $ticket->order_id }}, '{{ addslashes($event->title) }}')" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow-md transition-all flex items-center space-x-1">
+                                            <i class="fa-regular fa-star"></i>
+                                            <span>Đánh giá đơn hàng</span>
+                                        </button>
+                                    @endif
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -139,12 +159,79 @@
 
 </div>
 
+<!-- Review Modal -->
+<div id="reviewModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden">
+    <div class="relative w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+            <div>
+                <h3 class="text-lg font-bold text-white flex items-center">
+                    <i class="fa-solid fa-star text-amber-400 mr-2"></i> Đánh Giá Dịch Vụ
+                </h3>
+                <p id="modalEventTitle" class="text-xs text-slate-400 mt-0.5 truncate max-w-[280px]"></p>
+            </div>
+            <button type="button" onclick="closeReviewModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('reviews.store') }}" method="POST" class="mt-5 space-y-4">
+            @csrf
+            <input type="hidden" name="order_id" id="modalOrderId" value="">
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    Chọn mức điểm hài lòng (1.0 - 5.0★)
+                </label>
+                <div class="grid grid-cols-5 gap-1.5">
+                    @foreach(['1.0', '1.5', '2.0', '2.5', '3.0', '3.5', '4.0', '4.5', '5.0'] as $val)
+                        <label class="cursor-pointer">
+                            <input type="radio" name="rating" value="{{ $val }}" class="peer sr-only" {{ $val === '5.0' ? 'checked' : '' }} required>
+                            <div class="py-2 text-center rounded-xl border border-slate-800 bg-slate-950 peer-checked:bg-amber-500/20 peer-checked:border-amber-500 peer-checked:text-amber-300 text-slate-300 hover:border-slate-700 transition-all">
+                                <span class="text-xs font-bold">{{ $val }}</span>
+                                <i class="fa-solid fa-star text-[10px] ml-0.5 text-amber-400"></i>
+                            </div>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+
+            <div>
+                <label for="modalComment" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Nhận xét của bạn (Không bắt buộc)
+                </label>
+                <textarea name="comment" id="modalComment" rows="3" maxlength="1000"
+                    placeholder="Chia sẻ trải nghiệm đặt vé, chọn ghế, nạp ví..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+            </div>
+
+            <div class="pt-2 flex items-center space-x-3">
+                <button type="button" onclick="closeReviewModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
+                    Hủy bỏ
+                </button>
+                <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-extrabold shadow-lg shadow-amber-500/20 transition-all">
+                    Gửi Đánh Giá
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @push('scripts')
 <script>
     function copyTicketCode(code) {
         navigator.clipboard.writeText(code).then(() => {
             alert('Đã sao chép mã vé: ' + code);
         });
+    }
+
+    function openReviewModal(orderId, eventTitle) {
+        document.getElementById('modalOrderId').value = orderId;
+        document.getElementById('modalEventTitle').textContent = eventTitle ? 'Đơn hàng: ' + eventTitle : '';
+        document.getElementById('reviewModal').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+        document.getElementById('reviewModal').classList.add('hidden');
     }
 </script>
 @endpush

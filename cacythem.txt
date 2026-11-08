@@ -1,0 +1,4 @@
+1. thêm đánh giá từ 1 đến 5 sau khi mua 1 1,5 2 ... 5 sẽ có 1 cái gì đó ở trang chủ để biết trung bình rating của web
+2. cho phép bên tổ chức tạo mã giảm giá theo 2 cách , 1 là giảm giá khi mua lần đầu , 2 là khi mua từ 2 vé trở lên ,3 là giảm giá do bên tổ chức tài chợ, cho chọn % và mã mỗi account chỉ dùng 1 mã
+3 làm 1 cái faq và 1 form gửi cho admin , gửi local cho admin rồi đọc không api
+lọc doanh thu theo tên sự kiện , mã sự kiện và doanh thu top to bottom

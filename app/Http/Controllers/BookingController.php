@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Discount;
+use App\Models\DiscountUsage;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Seat;
@@ -56,7 +58,9 @@ class BookingController extends Controller
 
                 $seatIds = [];
                 $quantity = 1;
-                $totalAmount = 0;
+                $originalAmount = 0;
+                $discountAmount = 0;
+                $discountModel = null;
 
                 // 1. Calculate amount & validate input by Event Type
                 if ($event->isSeated()) {
@@ -66,17 +70,55 @@ class BookingController extends Controller
                     }
 
                     $quantity = count($seatIds);
-                    $totalAmount = $ticketType->price * $quantity;
+                    $originalAmount = $ticketType->price * $quantity;
                 } else {
                     // Standing
                     $quantity = (int) $request->input('quantity', 1);
                     if ($quantity < 1 || $quantity > 10) {
                         throw new Exception('Số lượng vé đứng phải từ 1 đến 10 vé mỗi lượt mua.');
                     }
-                    $totalAmount = $ticketType->price * $quantity;
+                    $originalAmount = $ticketType->price * $quantity;
                 }
 
-                // 2. Lock & Check User Balance
+                // 2. Validate Discount Code (if provided)
+                if ($request->filled('discount_code')) {
+                    $code = strtoupper(trim((string) $request->discount_code));
+                    $discountModel = Discount::where('code', $code)
+                        ->where('is_active', true)
+                        ->first();
+
+                    if (! $discountModel) {
+                        throw new Exception('Mã giảm giá không hợp lệ hoặc đã bị tạm khóa.');
+                    }
+
+                    // Check Organizer & Event association
+                    if ($discountModel->organizer_id !== $event->organizer_id || ($discountModel->event_id && $discountModel->event_id !== $event->id)) {
+                        throw new Exception('Mã giảm giá này không áp dụng cho sự kiện hiện tại.');
+                    }
+
+                    // Check 1 redemption per account
+                    if (DiscountUsage::where('discount_id', $discountModel->id)->where('user_id', $user->id)->exists()) {
+                        throw new Exception('Bạn đã sử dụng mã giảm giá này rồi. Mỗi tài khoản chỉ được sử dụng 1 lần.');
+                    }
+
+                    // Check conditions
+                    if ($discountModel->isFirstTime()) {
+                        $hasPaidOrder = Order::where('user_id', $user->id)->where('status', 'paid')->exists();
+                        if ($hasPaidOrder) {
+                            throw new Exception('Mã giảm giá này chỉ dành cho khách hàng mua vé lần đầu tiên.');
+                        }
+                    } elseif ($discountModel->isMinTickets()) {
+                        if ($quantity < 2) {
+                            throw new Exception('Mã giảm giá này chỉ áp dụng khi bạn mua từ 2 vé trở lên.');
+                        }
+                    }
+
+                    $discountAmount = round($originalAmount * ($discountModel->discount_percent / 100));
+                }
+
+                $totalAmount = max(0, $originalAmount - $discountAmount);
+
+                // 3. Lock & Check User Balance
                 // Re-fetch user with lock to prevent double-spend
                 $lockedUser = DB::table('users')->where('id', $user->id)->lockForUpdate()->first();
                 if ((float) $lockedUser->balance < $totalAmount) {
@@ -125,9 +167,22 @@ class BookingController extends Controller
                 $createdOrder = Order::create([
                     'user_id' => $user->id,
                     'event_id' => $event->id,
+                    'original_amount' => $originalAmount,
+                    'discount_amount' => $discountAmount,
+                    'discount_id' => $discountModel?->id,
                     'total_amount' => $totalAmount,
                     'status' => 'paid',
                 ]);
+
+                // Record Discount Usage
+                if ($discountModel) {
+                    DiscountUsage::create([
+                        'discount_id' => $discountModel->id,
+                        'user_id' => $user->id,
+                        'order_id' => $createdOrder->id,
+                        'discount_amount' => $discountAmount,
+                    ]);
+                }
 
                 // 6. Issue Tickets (with 8-character unique code)
                 if ($event->isSeated()) {

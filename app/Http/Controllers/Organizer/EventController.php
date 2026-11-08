@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Organizer;
 use App\Http\Controllers\Controller;
 use App\Models\Artist;
 use App\Models\Category;
+use App\Models\Discount;
 use App\Models\Event;
 use App\Models\Seat;
 use App\Models\TicketType;
@@ -30,7 +31,7 @@ class EventController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $request->validate([
+        $rules = [
             'title' => ['required', 'string', 'max:255'],
             'category_id' => ['required', 'exists:categories,id'],
             'venue_id' => ['required', 'exists:venues,id'],
@@ -39,12 +40,24 @@ class EventController extends Controller
             'event_type' => ['required', 'in:standing,seated'],
             'poster_file' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'description' => ['required', 'string'],
-        ], [
+        ];
+
+        if ($request->filled('voucher_code')) {
+            $rules['voucher_code'] = ['required', 'string', 'max:50', 'alpha_num', 'unique:discounts,code'];
+            $rules['voucher_percent'] = ['required', 'integer', 'min:1', 'max:100'];
+            $rules['voucher_type'] = ['required', 'in:first_time,min_tickets,sponsor'];
+        }
+
+        $request->validate($rules, [
             'title.required' => 'Vui lòng nhập tên concert.',
             'event_date.after' => 'Thời gian biểu diễn phải diễn ra trong tương lai.',
             'poster_file.required' => 'Vui lòng tải ảnh Poster từ máy tính của bạn.',
             'poster_file.image' => 'File tải lên phải là hình ảnh hợp lệ (jpg, jpeg, png, webp).',
             'poster_file.max' => 'Kích thước ảnh không được vượt quá 5MB.',
+            'voucher_code.unique' => 'Mã giảm giá này đã tồn tại trong hệ thống.',
+            'voucher_percent.min' => 'Tỷ lệ giảm giá phải từ 1% đến 100%.',
+            'voucher_percent.max' => 'Tỷ lệ giảm giá phải từ 1% đến 100%.',
+            'voucher_type.in' => 'Loại mã giảm giá không hợp lệ.',
         ]);
 
         $posterPath = $request->file('poster_file')->store('events/posters', 'public');
@@ -137,6 +150,18 @@ class EventController extends Controller
 
                     Seat::insert($seatsData); // High-performance bulk insert
                 }
+            }
+
+            // 3. Create initial launch voucher if provided
+            if ($request->filled('voucher_code')) {
+                Discount::create([
+                    'organizer_id' => $organizer->id,
+                    'event_id' => $event->id,
+                    'code' => strtoupper(trim((string) $request->voucher_code)),
+                    'discount_percent' => (int) $request->voucher_percent,
+                    'discount_type' => $request->voucher_type,
+                    'is_active' => true,
+                ]);
             }
         });
 

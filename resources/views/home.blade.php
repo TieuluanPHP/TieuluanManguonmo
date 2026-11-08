@@ -13,9 +13,11 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             
             <div class="lg:col-span-7 space-y-6">
-                <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-fuchsia-400 text-xs font-bold uppercase tracking-wider">
-                    <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
-                    <span>Sự Kiện Âm Nhạc Nổi Bật 2026</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-500/30 text-fuchsia-400 text-xs font-bold uppercase tracking-wider">
+                        <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-ping"></span>
+                        <span>Sự Kiện Âm Nhạc Nổi Bật 2026</span>
+                    </div>
                 </div>
 
                 <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-tight">
@@ -246,4 +248,96 @@
         </div>
     @endif
 </div>
+
+<!-- Customer Reviews Section (Khách Hàng Nói Gì Về MEGATIX) -->
+<section class="border-t border-slate-800/80 bg-slate-950/70 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-6">
+            <div>
+                <span class="text-xs font-extrabold tracking-widest text-fuchsia-400 uppercase">Trải Nghiệm Mua Vé</span>
+                <h2 class="text-2xl sm:text-3xl font-black text-white mt-1 tracking-tight flex items-center">
+                    <i class="fa-solid fa-quote-left text-fuchsia-500 mr-3"></i> Khách Hàng Nói Gì Về MEGATIX
+                </h2>
+                <p class="text-slate-400 text-sm mt-1">Đánh giá trải nghiệm mua vé và dịch vụ từ khách hàng trên MEGATIX</p>
+            </div>
+
+            <!-- Overall platform rating summary box -->
+            <div class="flex items-center space-x-4 bg-slate-900/90 border border-slate-800 rounded-2xl px-5 py-3 shadow-lg self-start md:self-auto">
+                <div class="text-center">
+                    <span class="text-3xl font-black text-amber-400 leading-none">{{ $averageRatingFormatted }}</span>
+                    <span class="text-xs text-slate-400 block font-semibold mt-0.5">/ 5.0</span>
+                </div>
+                <div class="h-8 w-px bg-slate-800"></div>
+                <div>
+                    <div class="flex text-amber-400 text-xs space-x-0.5">
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star"></i>
+                        <i class="fa-solid fa-star-half-stroke"></i>
+                    </div>
+                    <p class="text-xs text-slate-300 font-semibold mt-1">
+                        {{ $totalReviews }} đánh giá từ người mua vé
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        @if($featuredReviews->isEmpty())
+            <div class="text-center py-12 bg-slate-900/40 rounded-2xl border border-slate-800/60 text-slate-400 text-sm">
+                <i class="fa-regular fa-comment-dots text-3xl mb-2 text-slate-600 block"></i>
+                Chưa có đánh giá nào được gửi. Hãy đặt vé và chia sẻ cảm nhận đầu tiên của bạn!
+            </div>
+        @else
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                @foreach($featuredReviews as $review)
+                    <div class="bg-slate-900/80 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 flex flex-col justify-between transition-all duration-300 hover:shadow-xl hover:shadow-fuchsia-500/5">
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-1 text-amber-400 text-xs">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        @if($review->rating >= $i)
+                                            <i class="fa-solid fa-star"></i>
+                                        @elseif($review->rating >= $i - 0.5)
+                                            <i class="fa-solid fa-star-half-stroke"></i>
+                                        @else
+                                            <i class="fa-regular fa-star text-slate-600"></i>
+                                        @endif
+                                    @endfor
+                                    <span class="text-white font-extrabold text-xs ml-1.5">{{ number_format($review->rating, 1) }}</span>
+                                </div>
+                                <span class="text-[11px] text-slate-500 font-medium">
+                                    {{ $review->created_at->diffForHumans() }}
+                                </span>
+                            </div>
+
+                            <p class="text-slate-300 text-sm leading-relaxed italic">
+                                "{{ $review->comment }}"
+                            </p>
+                        </div>
+
+                        <div class="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-fuchsia-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center uppercase shadow">
+                                    {{ substr($review->user->name ?? 'K', 0, 1) }}
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-white">{{ $review->user->name ?? 'Khách hàng' }}</h4>
+                                    <p class="text-[10px] text-slate-400 font-medium">
+                                        Đã mua vé
+                                    </p>
+                                </div>
+                            </div>
+                            @if(optional($review->order)->event)
+                                <span class="text-[10px] font-semibold text-slate-400 max-w-[120px] truncate" title="{{ $review->order->event->title }}">
+                                    {{ $review->order->event->title }}
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</section>
 @endsection
