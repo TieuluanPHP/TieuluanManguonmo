@@ -23,6 +23,7 @@ class Event extends Model
         'event_date',
         'event_type',
         'status',
+        'is_featured',
         'admin_rejection_reason',
     ];
 
@@ -30,6 +31,7 @@ class Event extends Model
     {
         return [
             'event_date' => 'datetime',
+            'is_featured' => 'boolean',
         ];
     }
 

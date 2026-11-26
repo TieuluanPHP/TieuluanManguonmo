@@ -10,7 +10,7 @@
                 <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
                     Đối tác chính thức
                 </span>
-                <span class="text-xs text-slate-400">• {{ Auth::user()->organizerProfile->company_name ?? Auth::user()->name }}</span>
+                <span class="text-xs text-slate-400">• {{ Auth::user()->organizerProfile->company_name ?? Auth::user()->shown_name }}</span>
             </div>
             <h1 class="text-3xl font-extrabold text-white tracking-tight mt-1 flex items-center">
                 <i class="fa-solid fa-gauge-high text-purple-400 mr-3"></i> Quản Lý Concert & Doanh Thu

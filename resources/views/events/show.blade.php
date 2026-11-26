@@ -166,12 +166,12 @@
                             <span class="text-slate-400">Cổng thanh toán:</span>
                             <span class="font-bold text-emerald-400">Ví nội bộ MEGATIX</span>
                         </div>
-                        @auth
+                        @if(Auth::check() && ! Auth::user()->isAdmin())
                             <div class="flex items-center justify-between pt-2 border-t border-slate-800">
                                 <span class="text-slate-400">Số dư ví của bạn:</span>
                                 <span class="font-extrabold text-white text-sm">{{ number_format(Auth::user()->balance, 0, ',', '.') }} đ</span>
                             </div>
-                        @endauth
+                        @endif
                     </div>
 
                     @if(! $event->canBeBooked())
@@ -188,6 +188,18 @@
                                     Cổng bán vé đã tự động đóng 24 giờ trước thời gian biểu diễn ({{ $event->event_date->format('H:i - d/m/Y') }}) để Ban tổ chức chốt danh sách khán giả.
                                 @endif
                             </p>
+                        </div>
+                    @elseif(Auth::check() && Auth::user()->isAdmin())
+                        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2 text-center">
+                            <p class="text-xs font-bold uppercase tracking-wider text-rose-300">
+                                <i class="fa-solid fa-shield-halved mr-1.5"></i> Chế độ Quản trị viên
+                            </p>
+                            <p class="text-xs text-slate-300">
+                                Tài khoản Admin chỉ dùng để xem và quản trị sự kiện.
+                            </p>
+                            <a href="{{ route('admin.events.index') }}" class="inline-block mt-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors">
+                                Đi tới Kiểm duyệt sự kiện
+                            </a>
                         </div>
                     @elseif(Auth::check())
                         <button type="button" onclick="openBookingModal()" class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-fuchsia-600 via-pink-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-xl shadow-fuchsia-600/30 hover:shadow-fuchsia-600/50 transition-all duration-300 transform hover:-translate-y-0.5 flex items-center justify-center space-x-2">
@@ -220,7 +232,7 @@
 <!-- BOOKING POPUP MODAL (DROPDOWN SEAT PICKER)  -->
 <!-- ========================================== -->
 @if($event->canBeBooked())
-@auth
+@if(Auth::check() && ! Auth::user()->isAdmin())
 <div id="bookingModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
@@ -339,6 +351,10 @@
             <!-- Order Total & Wallet Comparison Box -->
             <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                 <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span>Người mua vé:</span>
+                    <span class="font-bold text-fuchsia-300">{{ Auth::user()->shown_name }}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400">
                     <span>Tổng tiền vé:</span>
                     <span id="displayTotalAmount" class="text-lg font-black text-emerald-400">0 đ</span>
                 </div>
@@ -363,7 +379,7 @@
         </form>
     </div>
 </div>
-@endauth
+@endif
 @endif
 
 @push('scripts')

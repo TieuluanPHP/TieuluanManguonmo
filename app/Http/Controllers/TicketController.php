@@ -10,6 +10,8 @@ class TicketController extends Controller
 {
     public function myTickets(): View
     {
+        $this->forbidAdminCustomerAction();
+
         $user = Auth::user();
 
         $tickets = Ticket::with(['order.event.venue', 'order.review', 'ticketType', 'seat'])

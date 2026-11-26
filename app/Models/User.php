@@ -16,6 +16,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'display_name',
         'email',
         'password',
         'role',
@@ -84,5 +85,13 @@ class User extends Authenticatable
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class)->latest();
+    }
+
+    /**
+     * Public display label used everywhere outside login and read-only profile username.
+     */
+    public function getShownNameAttribute(): string
+    {
+        return filled($this->display_name) ? (string) $this->display_name : (string) $this->name;
     }
 }

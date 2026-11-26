@@ -16,6 +16,7 @@ use App\Http\Controllers\Organizer\DiscountController as OrganizerDiscountContro
 use App\Http\Controllers\Organizer\EventController as OrganizerEventController;
 use App\Http\Controllers\Organizer\FinanceController as OrganizerFinanceController;
 use App\Http\Controllers\OrganizerRequestController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\WalletController;
@@ -51,6 +52,11 @@ Route::middleware('guest')->group(function () {
 */
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    // User Profile (All roles)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/display-name', [ProfileController::class, 'updateDisplayName'])->name('profile.display-name.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
     // Wallet & Mock Sandbox
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
@@ -116,6 +122,7 @@ Route::prefix('admin')
         Route::post('/events/{id}/approve', [EventModerationController::class, 'approve'])->name('events.approve');
         Route::post('/events/{id}/reject', [EventModerationController::class, 'reject'])->name('events.reject');
         Route::post('/events/{id}/cancel', [EventModerationController::class, 'cancel'])->name('events.cancel');
+        Route::post('/featured-event', [EventModerationController::class, 'setFeatured'])->name('events.featured');
 
         // Withdrawal payouts moderation
         Route::get('/withdrawals', [WithdrawalModerationController::class, 'index'])->name('withdrawals.index');

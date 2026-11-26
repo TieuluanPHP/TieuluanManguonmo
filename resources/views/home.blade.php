@@ -51,12 +51,21 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-4 pt-4">
-                    <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-8 py-4 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-fuchsia-600 via-pink-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-xl shadow-fuchsia-600/30 hover:shadow-fuchsia-600/50 transition-all duration-300 transform hover:-translate-y-0.5">
-                        <i class="fa-solid fa-ticket mr-2"></i> Mua Vé Ngay Bây Giờ
-                    </a>
-                    <span class="text-xs font-semibold uppercase text-slate-400 flex items-center">
-                        <i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i> Chọn ghế trực tiếp qua Popup siêu tốc
-                    </span>
+                    @if(Auth::check() && Auth::user()->isAdmin())
+                        <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-6 py-4 rounded-2xl text-sm font-extrabold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all">
+                            <i class="fa-solid fa-eye mr-2"></i> Xem chi tiết
+                        </a>
+                        <button type="button" onclick="openFeaturedModal()" class="px-7 py-4 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 shadow-xl shadow-orange-600/30 transition-all duration-300 transform hover:-translate-y-0.5 flex items-center">
+                            <i class="fa-solid fa-star mr-2"></i> Đổi sự kiện nổi bật
+                        </button>
+                    @else
+                        <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-8 py-4 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-fuchsia-600 via-pink-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-xl shadow-fuchsia-600/30 hover:shadow-fuchsia-600/50 transition-all duration-300 transform hover:-translate-y-0.5">
+                            <i class="fa-solid fa-ticket mr-2"></i> Mua Vé Ngay Bây Giờ
+                        </a>
+                        <span class="text-xs font-semibold uppercase text-slate-400 flex items-center">
+                            <i class="fa-solid fa-bolt text-amber-400 mr-1.5"></i> Chọn ghế trực tiếp qua Popup siêu tốc
+                        </span>
+                    @endif
                 </div>
             </div>
 
@@ -228,7 +237,7 @@
                             </div>
                             @if($event->canBeBooked())
                                 <a href="{{ route('events.show', $event->slug) }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-md shadow-fuchsia-600/20 transition-all">
-                                    Xem & Đặt vé
+                                    {{ Auth::check() && Auth::user()->isAdmin() ? 'Xem chi tiết' : 'Xem & Đặt vé' }}
                                 </a>
                             @else
                                 <a href="{{ route('events.show', $event->slug) }}" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white transition-all flex items-center space-x-1.5">
@@ -319,10 +328,10 @@
                         <div class="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between">
                             <div class="flex items-center space-x-3">
                                 <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-fuchsia-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center uppercase shadow">
-                                    {{ substr($review->user->name ?? 'K', 0, 1) }}
+                                    {{ strtoupper(mb_substr($review->user->shown_name ?? 'K', 0, 1)) }}
                                 </div>
                                 <div>
-                                    <h4 class="text-xs font-bold text-white">{{ $review->user->name ?? 'Khách hàng' }}</h4>
+                                    <h4 class="text-xs font-bold text-white">{{ $review->user->shown_name ?? 'Khách hàng' }}</h4>
                                     <p class="text-[10px] text-slate-400 font-medium">
                                         Đã mua vé
                                     </p>
@@ -340,4 +349,67 @@
         @endif
     </div>
 </section>
+
+@if(Auth::check() && Auth::user()->isAdmin() && $featureableEvents->isNotEmpty())
+<!-- Admin Switch Featured Event Popup Modal -->
+<div id="featuredEventModal" class="fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-950/60">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm">
+                    <i class="fa-solid fa-star"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-white">Đổi Sự Kiện Nổi Bật</h3>
+                    <p class="text-xs text-slate-400">Chọn 1 sự kiện đang mở bán để ghim lên Hero Banner</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeFeaturedModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form action="{{ route('admin.events.featured') }}" method="POST" class="p-6 space-y-5">
+            @csrf
+
+            <div>
+                <label for="featured_event_id" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                    Danh sách sự kiện đang có <span class="text-rose-500">*</span>
+                </label>
+                <select id="featured_event_id" name="event_id" required
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    @foreach($featureableEvents as $item)
+                        <option value="{{ $item->id }}" {{ ($featuredEvent && $featuredEvent->id === $item->id) ? 'selected' : '' }}>
+                            {{ $item->title }} ({{ $item->event_date->format('d/m/Y') }}){{ $item->is_featured ? ' ★ Đang ghim' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button type="button" onclick="closeFeaturedModal()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors">
+                    Hủy
+                </button>
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-white text-xs font-extrabold shadow-lg shadow-orange-600/20 transition-all">
+                    <i class="fa-solid fa-thumbtack mr-1.5"></i> Lưu Sự Kiện Nổi Bật
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function openFeaturedModal() {
+        const modal = document.getElementById('featuredEventModal');
+        if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeFeaturedModal() {
+        const modal = document.getElementById('featuredEventModal');
+        if (modal) modal.classList.add('hidden');
+    }
+</script>
+@endpush
+@endif
 @endsection

@@ -109,4 +109,32 @@ class EventModerationController extends Controller
 
         return redirect()->back()->with('success', "Đã hủy concert '{$event->title}' thành công. Hệ thống đã tự động hoàn tiền 100% về ví của tất cả khách hàng đã mua vé!");
     }
+
+    /**
+     * Pin a single approved upcoming event as the homepage featured event.
+     */
+    public function setFeatured(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'event_id' => ['required', 'integer', 'exists:events,id'],
+        ], [
+            'event_id.required' => 'Vui lòng chọn sự kiện nổi bật.',
+            'event_id.exists' => 'Sự kiện được chọn không tồn tại.',
+        ]);
+
+        $event = Event::where('status', 'approved')
+            ->where('event_date', '>=', now())
+            ->find($validated['event_id']);
+
+        if (! $event) {
+            return redirect()->back()->with('error', 'Chỉ có thể chọn sự kiện đã duyệt và chưa diễn ra làm sự kiện nổi bật.');
+        }
+
+        DB::transaction(function () use ($event) {
+            Event::where('is_featured', true)->update(['is_featured' => false]);
+            $event->update(['is_featured' => true]);
+        });
+
+        return redirect()->back()->with('success', "Đã đổi sự kiện nổi bật thành '{$event->title}'!");
+    }
 }

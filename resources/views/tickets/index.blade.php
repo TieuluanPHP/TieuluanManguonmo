@@ -91,6 +91,9 @@
                                 </div>
 
                                 <div class="text-slate-400">
+                                    Chủ vé: <span class="font-bold text-fuchsia-300">{{ Auth::user()->shown_name }}</span>
+                                </div>
+                                <div class="text-slate-400">
                                     Mã đơn: <span class="font-bold text-white">#{{ $ticket->order_id }}</span>
                                 </div>
                                 <div class="text-slate-400">

@@ -1,4 +1,4 @@
-1. thêm đánh giá từ 1 đến 5 sau khi mua 1 1,5 2 ... 5 sẽ có 1 cái gì đó ở trang chủ để biết trung bình rating của web
-2. cho phép bên tổ chức tạo mã giảm giá theo 2 cách , 1 là giảm giá khi mua lần đầu , 2 là khi mua từ 2 vé trở lên ,3 là giảm giá do bên tổ chức tài chợ, cho chọn % và mã mỗi account chỉ dùng 1 mã
-3 làm 1 cái faq và 1 form gửi cho admin , gửi local cho admin rồi đọc không api
-lọc doanh thu theo tên sự kiện , mã sự kiện và doanh thu top to bottom
+tien hanh them các chức năng sau 
+1 tôi muốn ẩn chức năng mua vé và xem vé của tôi cho admin , không cần thiết phải làm phức tạp , chỉ cần ẩn nút đó đi thôi
+2 tôi muốn thêm 1 chức năng là xem trang cá nhân vào ứng dụng , khi click vào sẽ cho đổi tên hiện thị (tên hiển thị sẽ chỉ cho đặt và đổi sau khi tạo tài khoản và đã đăng nhập, đây sẽ chỉ là 1 cái tên hiện thị khi comment hoặc hiện khi mua vé , không thay thế tên đăng nhâp), trong tab đấy sẽ cho đổi tên hiển thị , và đổi mk bằng việt nhập mật khẩu cũ và mới , sẽ có 2 nút riêng để lưu lại tên hiển thị và mật khẩu , sẽ hiển lên thông báo thành công sau khi lưu, áp dụng cho cả 3 loại tk
+3 tạo thêm 1 nút canh  mua vé ngay bay giờ khi đăng như admin để đổi sự kiển nổi bật 

@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Review;
 use App\Models\Venue;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -45,11 +46,25 @@ class HomeController extends Controller
 
         $events = $query->paginate(9)->withQueryString();
 
-        // Featured event (first one or specific)
-        $featuredEvent = Event::where('status', 'approved')
-            ->where('event_date', '>=', now())
-            ->latest('event_date')
+        // Eligible events pool for featured hero banner
+        $eligibleFeaturedBase = Event::with(['venue', 'artist'])
+            ->where('status', 'approved')
+            ->where('event_date', '>=', now());
+
+        $featuredEvent = (clone $eligibleFeaturedBase)
+            ->where('is_featured', true)
             ->first();
+
+        if (! $featuredEvent) {
+            $eligibleIds = (clone $eligibleFeaturedBase)->pluck('id');
+            if ($eligibleIds->isNotEmpty()) {
+                $featuredEvent = (clone $eligibleFeaturedBase)->find($eligibleIds->random());
+            }
+        }
+
+        $featureableEvents = (Auth::check() && Auth::user()->isAdmin())
+            ? (clone $eligibleFeaturedBase)->orderBy('event_date', 'asc')->get(['id', 'title', 'event_date', 'is_featured'])
+            : collect();
 
         // Platform-wide rating statistics
         $averageRating = Review::avg('rating');
@@ -68,6 +83,7 @@ class HomeController extends Controller
             'venues',
             'artists',
             'featuredEvent',
+            'featureableEvents',
             'averageRatingFormatted',
             'totalReviews',
             'featuredReviews'

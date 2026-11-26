@@ -92,12 +92,14 @@
                             <i class="fa-solid fa-fire mr-1.5 text-fuchsia-400"></i> Sự kiện Hot
                         </a>
                         @auth
-                            <a href="{{ route('tickets.my') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('tickets.my') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                                <i class="fa-solid fa-ticket mr-1.5 text-indigo-400"></i> Vé của tôi
-                            </a>
-                            <a href="{{ route('wallet.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('wallet.index') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                                <i class="fa-solid fa-wallet mr-1.5 text-emerald-400"></i> Ví nạp tiền
-                            </a>
+                            @if(! Auth::user()->isAdmin())
+                                <a href="{{ route('tickets.my') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('tickets.my') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
+                                    <i class="fa-solid fa-ticket mr-1.5 text-indigo-400"></i> Vé của tôi
+                                </a>
+                                <a href="{{ route('wallet.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('wallet.index') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
+                                    <i class="fa-solid fa-wallet mr-1.5 text-emerald-400"></i> Ví nạp tiền
+                                </a>
+                            @endif
                         @endauth
                         <a href="{{ route('faq.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('faq.*') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
                             <i class="fa-solid fa-circle-question mr-1.5 text-amber-400"></i> Hỏi đáp & Hỗ trợ
@@ -108,15 +110,17 @@
                 <!-- Right Action Navigation -->
                 <div class="flex items-center space-x-4">
                     @auth
-                        <!-- Wallet Balance Badge -->
-                        <a href="{{ route('wallet.index') }}" title="Bấm để nạp thêm tiền" class="hidden sm:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors shadow-sm">
-                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            <span class="text-xs text-slate-400 font-medium">Số dư ví:</span>
-                            <span class="text-sm font-bold text-emerald-400">
-                                {{ number_format(Auth::user()->balance, 0, ',', '.') }} đ
-                            </span>
-                            <i class="fa-solid fa-circle-plus text-xs text-emerald-400"></i>
-                        </a>
+                        @if(! Auth::user()->isAdmin())
+                            <!-- Wallet Balance Badge -->
+                            <a href="{{ route('wallet.index') }}" title="Bấm để nạp thêm tiền" class="hidden sm:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors shadow-sm">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span class="text-xs text-slate-400 font-medium">Số dư ví:</span>
+                                <span class="text-sm font-bold text-emerald-400">
+                                    {{ number_format(Auth::user()->balance, 0, ',', '.') }} đ
+                                </span>
+                                <i class="fa-solid fa-circle-plus text-xs text-emerald-400"></i>
+                            </a>
+                        @endif
 
                         <!-- Role Specific Badges / Links -->
                         @if(Auth::user()->isAdmin())
@@ -137,10 +141,10 @@
                         <div class="relative group">
                             <button type="button" class="flex items-center space-x-2.5 p-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 hover:border-slate-600 transition-colors">
                                 <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-fuchsia-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs">
-                                    {{ strtoupper(substr(Auth::user()->name, 0, 1)) }}
+                                    {{ strtoupper(mb_substr(Auth::user()->shown_name, 0, 1)) }}
                                 </div>
                                 <span class="hidden md:inline-block text-sm font-semibold text-slate-200">
-                                    {{ Auth::user()->name }}
+                                    {{ Auth::user()->shown_name }}
                                 </span>
                                 <i class="fa-solid fa-chevron-down text-xs text-slate-400 pr-1"></i>
                             </button>
@@ -149,19 +153,24 @@
                             <div class="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right">
                                 <div class="px-4 py-2.5 border-b border-slate-800/80">
                                     <p class="text-xs text-slate-400">Tài khoản</p>
-                                    <p class="text-sm font-bold text-white truncate">{{ Auth::user()->name }}</p>
+                                    <p class="text-sm font-bold text-white truncate">{{ Auth::user()->shown_name }}</p>
                                     <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
                                         {{ Auth::user()->isAdmin() ? 'bg-rose-500/20 text-rose-300' : (Auth::user()->isOrganizer() ? 'bg-purple-500/20 text-purple-300' : 'bg-slate-700 text-slate-300') }}">
                                         {{ Auth::user()->role }}
                                     </span>
                                 </div>
 
-                                <a href="{{ route('tickets.my') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-                                    <i class="fa-solid fa-ticket w-5 text-indigo-400 mr-2"></i> Vé của tôi
+                                <a href="{{ route('profile.edit') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                                    <i class="fa-solid fa-user-gear w-5 text-fuchsia-400 mr-2"></i> Trang cá nhân
                                 </a>
-                                <a href="{{ route('wallet.index') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
-                                    <i class="fa-solid fa-wallet w-5 text-emerald-400 mr-2"></i> Ví & Nạp tiền
-                                </a>
+                                @if(! Auth::user()->isAdmin())
+                                    <a href="{{ route('tickets.my') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                                        <i class="fa-solid fa-ticket w-5 text-indigo-400 mr-2"></i> Vé của tôi
+                                    </a>
+                                    <a href="{{ route('wallet.index') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                                        <i class="fa-solid fa-wallet w-5 text-emerald-400 mr-2"></i> Ví & Nạp tiền
+                                    </a>
+                                @endif
 
                                 @if(Auth::user()->isAdmin())
                                     <div class="border-t border-slate-800/80 my-1"></div>

@@ -39,6 +39,8 @@ class BookingController extends Controller
 
     public function checkout(Request $request): RedirectResponse
     {
+        $this->forbidAdminCustomerAction();
+
         $user = Auth::user();
 
         $request->validate([
