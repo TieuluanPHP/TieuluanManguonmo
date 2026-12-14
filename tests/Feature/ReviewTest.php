@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Review;
+use App\Models\Ticket;
+use App\Models\TicketType;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -198,5 +200,72 @@ class ReviewTest extends TestCase
         $response = $this->get(route('home'));
         $response->assertStatus(200);
         $response->assertSee('4.5');
+    }
+
+    public function test_customer_can_submit_whole_number_string_ratings_from_html_form_and_review_button_closes(): void
+    {
+        $ticketType = TicketType::create([
+            'event_id' => $this->paidOrder->event_id,
+            'name' => 'GA Standard',
+            'price' => 500000,
+            'total_quantity' => 100,
+            'remaining_quantity' => 99,
+        ]);
+
+        Ticket::create([
+            'order_id' => $this->paidOrder->id,
+            'user_id' => $this->customer->id,
+            'ticket_type_id' => $ticketType->id,
+            'ticket_code' => 'MGT-REVIEW-50',
+            'price' => 500000,
+            'status' => 'valid',
+        ]);
+
+        $beforePage = $this->actingAs($this->customer)->get(route('tickets.my'));
+        $beforePage->assertStatus(200);
+        $beforePage->assertSee('Đánh giá đơn hàng');
+
+        $response = $this->actingAs($this->customer)
+            ->from(route('tickets.my'))
+            ->post(route('reviews.store'), [
+                'order_id' => $this->paidOrder->id,
+                'rating' => '5.0',
+                'comment' => 'Mua vé rất nhanh gọn',
+            ]);
+
+        $response->assertRedirect(route('tickets.my'));
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('reviews', [
+            'order_id' => $this->paidOrder->id,
+            'user_id' => $this->customer->id,
+            'rating' => 5.0,
+        ]);
+
+        $afterPage = $this->actingAs($this->customer)->get(route('tickets.my'));
+        $afterPage->assertStatus(200);
+        $afterPage->assertDontSee('Đánh giá đơn hàng');
+        $afterPage->assertSee('5.0 / 5.0');
+        $afterPage->assertSee('Đã đánh giá');
+
+        foreach (['1.0', '2.0', '3.0', '4.0'] as $wholeRating) {
+            $order = Order::create([
+                'user_id' => $this->otherCustomer->id,
+                'event_id' => $this->paidOrder->event_id,
+                'total_amount' => 500000,
+                'status' => 'paid',
+            ]);
+
+            $otherResponse = $this->actingAs($this->otherCustomer)
+                ->post(route('reviews.store'), [
+                    'order_id' => $order->id,
+                    'rating' => $wholeRating,
+                ]);
+
+            $otherResponse->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('reviews', [
+                'order_id' => $order->id,
+                'rating' => (float) $wholeRating,
+            ]);
+        }
     }
 }

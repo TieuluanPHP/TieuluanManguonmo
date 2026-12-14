@@ -11,6 +11,11 @@ class Event extends Model
 {
     use HasFactory;
 
+    protected $attributes = [
+        'is_featured' => false,
+        'is_under_maintenance' => false,
+    ];
+
     protected $fillable = [
         'organizer_id',
         'category_id',
@@ -24,6 +29,7 @@ class Event extends Model
         'event_type',
         'status',
         'is_featured',
+        'is_under_maintenance',
         'admin_rejection_reason',
     ];
 
@@ -32,6 +38,7 @@ class Event extends Model
         return [
             'event_date' => 'datetime',
             'is_featured' => 'boolean',
+            'is_under_maintenance' => 'boolean',
         ];
     }
 
@@ -42,17 +49,17 @@ class Event extends Model
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class)->withTrashed();
     }
 
     public function venue(): BelongsTo
     {
-        return $this->belongsTo(Venue::class);
+        return $this->belongsTo(Venue::class)->withTrashed();
     }
 
     public function artist(): BelongsTo
     {
-        return $this->belongsTo(Artist::class);
+        return $this->belongsTo(Artist::class)->withTrashed();
     }
 
     public function ticketTypes(): HasMany
@@ -87,7 +94,8 @@ class Event extends Model
 
     public function hasSoldTickets(): bool
     {
-        return $this->orders()->where('status', 'paid')->exists();
+        return $this->orders()->where('status', 'paid')->exists()
+            || $this->seats()->where('status', 'booked')->exists();
     }
 
     public function isPast(): bool
@@ -110,9 +118,43 @@ class Event extends Model
         return now()->greaterThanOrEqualTo($this->event_date->copy()->subDay());
     }
 
+    public function isUnderMaintenance(): bool
+    {
+        return (bool) $this->is_under_maintenance && $this->isApproved() && ! $this->isEnded();
+    }
+
     public function canBeBooked(): bool
     {
-        return $this->isApproved() && ! $this->isBookingClosed();
+        return $this->isApproved() && ! $this->isBookingClosed() && ! $this->isUnderMaintenance();
+    }
+
+    public function canOrganizerEditLayout(): bool
+    {
+        return ! $this->isEnded()
+            && $this->status !== 'cancelled'
+            && ! $this->hasSoldTickets()
+            && ! $this->orders()->exists();
+    }
+
+    /**
+     * Event is still open for booking, but within 24 hours of closing its 24h pre-show gate.
+     */
+    public function isClosingSoon(): bool
+    {
+        if (! $this->canBeBooked() || ! $this->event_date) {
+            return false;
+        }
+
+        return now()->greaterThanOrEqualTo($this->event_date->copy()->subHours(48));
+    }
+
+    public function isSoldOut(): bool
+    {
+        if ($this->ticketTypes->isEmpty()) {
+            return false;
+        }
+
+        return $this->ticketTypes->sum('remaining_quantity') <= 0;
     }
 
     public function getPosterUrlAttribute(): string

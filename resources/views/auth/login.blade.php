@@ -29,7 +29,7 @@
                             <i class="fa-solid fa-user"></i>
                         </div>
                         <input id="name" name="name" type="text" autocomplete="username" required 
-                            value="{{ old('name') }}"
+                            value="{{ old('name', session('recovered_username')) }}"
                             class="block w-full pl-10 pr-4 py-3 bg-slate-950/80 border {{ $errors->has('name') ? 'border-rose-500' : 'border-slate-800' }} rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-fuchsia-500 focus:border-transparent text-sm transition-all"
                             placeholder="Nhập tên đăng nhập của bạn">
                     </div>
@@ -61,6 +61,9 @@
                     <input type="checkbox" name="remember" class="w-4 h-4 rounded bg-slate-950 border-slate-700 text-fuchsia-600 focus:ring-fuchsia-500 focus:ring-offset-slate-900">
                     <span class="text-xs text-slate-400">Ghi nhớ đăng nhập</span>
                 </label>
+                <a href="{{ route('password.forgot') }}" class="text-xs font-semibold text-fuchsia-400 hover:text-fuchsia-300 transition-colors">
+                    Quên mật khẩu?
+                </a>
             </div>
 
             <div>

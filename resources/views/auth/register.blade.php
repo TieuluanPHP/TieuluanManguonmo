@@ -68,6 +68,29 @@
                             placeholder="••••••••">
                     </div>
                 </div>
+
+                <!-- Optional 6-Digit Recovery PIN -->
+                <div class="pt-2 border-t border-slate-800/80">
+                    <label for="recovery_pin" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+                        Mã bảo mật 6 chữ số <span class="text-slate-400 normal-case font-normal">(Tùy chọn — bỏ trống nếu muốn cài sau)</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-amber-400">
+                            <i class="fa-solid fa-hashtag"></i>
+                        </div>
+                        <input id="recovery_pin" name="recovery_pin" type="text" inputmode="numeric" maxlength="6" pattern="\d{6}"
+                            value="{{ old('recovery_pin') }}"
+                            oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)"
+                            class="block w-full pl-10 pr-4 py-3 bg-slate-950/80 border {{ $errors->has('recovery_pin') ? 'border-rose-500' : 'border-slate-800' }} rounded-xl text-white placeholder-slate-500 font-mono tracking-[0.25em] focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent text-sm transition-all"
+                            placeholder="6 chữ số (vd: 123456) hoặc bỏ trống">
+                    </div>
+                    @error('recovery_pin')
+                        <p class="mt-1.5 text-xs text-rose-400 flex items-center"><i class="fa-solid fa-circle-exclamation mr-1"></i> {{ $message }}</p>
+                    @enderror
+                    <p class="mt-1.5 text-[11px] text-slate-400 leading-relaxed">
+                        Dùng để khôi phục khi quên mật khẩu. Nếu bỏ qua, bạn vẫn có thể thiết lập sau trong <strong class="text-slate-300">Trang cá nhân</strong>.
+                    </p>
+                </div>
             </div>
 
             <div class="p-4 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400 space-y-1">

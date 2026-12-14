@@ -11,13 +11,45 @@
         <p class="mt-1 text-sm text-slate-400">{{ $event->title }}</p>
     </div>
 
-    @if($hasSoldTickets)
+    @if($event->status === 'cancelled')
+        <div class="mb-6 p-4 rounded-2xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs flex items-center space-x-3">
+            <i class="fa-solid fa-ban text-rose-400 text-xl shrink-0"></i>
+            <div>
+                <p class="font-bold text-sm text-rose-200">Sự kiện này đã bị hủy!</p>
+                <p>Sự kiện đã ngừng mở bán và khóa chỉnh sửa sơ đồ vé/ghế ngồi.</p>
+            </div>
+        </div>
+    @elseif($hasSoldTickets)
         <div class="mb-6 p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-amber-300 text-xs flex items-center space-x-3">
             <i class="fa-solid fa-lock text-amber-400 text-xl shrink-0"></i>
             <div>
-                <p class="font-bold text-sm text-amber-200">Sơ đồ vé & ghế ngồi đã được khóa bảo vệ!</p>
-                <p>Sự kiện này đã có khách hàng mua vé. Để đảm bảo toàn vẹn dữ liệu đơn hàng và vé đã phát hành, bạn chỉ có thể cập nhật Tên, Poster và Mô tả sự kiện.</p>
+                <p class="font-bold text-sm text-amber-200">Sơ đồ vé &amp; ghế ngồi đã được khóa bảo vệ!</p>
+                <p>Sự kiện này đã có khách hàng mua vé. Để đảm bảo toàn vẹn dữ liệu đơn hàng và vé đã phát hành, bạn chỉ có thể cập nhật Tên, Poster và Mô tả sự kiện (không thể sửa sơ đồ ghế hoặc tự hủy).</p>
             </div>
+        </div>
+    @else
+        <div class="mb-6 p-4 rounded-2xl {{ $event->isUnderMaintenance() ? 'bg-amber-950/40 border border-amber-500/50 text-amber-200' : 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300' }} text-xs flex items-center space-x-3">
+            <i class="fa-solid {{ $event->isUnderMaintenance() ? 'fa-screwdriver-wrench text-amber-400' : 'fa-pen-ruler text-emerald-400' }} text-xl shrink-0"></i>
+            <div>
+                @if($event->isUnderMaintenance())
+                    <p class="font-bold text-sm text-amber-200">ĐANG BẢO TRÌ SƠ ĐỒ GHẾ — TẠM NGƯNG ĐẶT VÉ</p>
+                    <p>Hệ thống đang hiển thị trạng thái "Đang bảo trì" với khách hàng trong lúc bạn chỉnh sửa. Khi bấm <strong>Cập Nhật Sự Kiện</strong> hoặc <strong>Hủy sửa &amp; Mở bán lại</strong>, concert sẽ mở bán bình thường.</p>
+                @else
+                    <p class="font-bold text-sm text-emerald-200">Sự kiện chưa có người mua vé — Cho phép sửa sơ đồ &amp; hủy sự kiện</p>
+                    <p>Bạn có thể tùy chỉnh lại các khu ghế ngồi / hạng vé và giá vé bên dưới hoặc hủy sự kiện nếu cần trước khi có giao dịch đầu tiên.</p>
+                @endif
+            </div>
+        </div>
+    @endif
+
+    @if($errors->any())
+        <div class="mb-6 rounded-2xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200">
+            <p class="font-bold text-rose-300 mb-1">Không thể lưu thay đổi:</p>
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
         </div>
     @endif
 
@@ -181,34 +213,185 @@
                     class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">{{ old('description', $event->description) }}</textarea>
             </div>
 
-            <!-- Current Ticket Tiers Readonly Info -->
-            <div class="pt-4 border-t border-slate-800">
-                <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
-                    Danh Sách Hạng Vé / Khu Ghế Đã Thiết Lập
-                </span>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    @foreach($event->ticketTypes as $type)
-                        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-center justify-between text-xs">
+            <!-- Editable or Read-only Ticket Tiers / Seat Map Section -->
+            <div class="pt-4 border-t border-slate-800 space-y-4">
+                @if($canEditLayout)
+                    @if($event->isSeated())
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
-                                <span class="font-bold text-white">{{ $type->name }}</span>
-                                <span class="text-slate-500 block text-[11px]">{{ $type->zone_code ? 'Dãy ' . $type->zone_code : 'Vé Đứng' }} • Còn {{ $type->remaining_quantity }}/{{ $type->total_quantity }} vé</span>
+                                <h3 class="text-sm font-bold text-white flex items-center">
+                                    <i class="fa-solid fa-chair text-indigo-400 mr-2"></i> Chỉnh Sửa Sơ Đồ Ghế Ngồi
+                                </h3>
+                                <p class="text-xs text-slate-400">Chỉnh sửa khu vực, mã dãy, số hàng, ghế mỗi hàng và giá vé (hệ thống sẽ tái tạo lại toàn bộ ghế trống).</p>
                             </div>
-                            <span class="font-extrabold text-emerald-400">{{ number_format($type->price, 0, ',', '.') }} đ</span>
+                            <button type="button" onclick="addEditSeatedZoneRow()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors flex items-center space-x-1.5 shrink-0">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Thêm Khu Ghế</span>
+                            </button>
                         </div>
-                    @endforeach
-                </div>
+
+                        @php
+                            $initialSeatedZones = old('seated_zones', $event->ticketTypes->map(function ($t) {
+                                $rowsCount = (int) ($t->seats->max('row_number') ?: 1);
+                                $seatsPerRow = (int) ($t->seats->max('seat_number') ?: max(1, $t->total_quantity));
+
+                                return [
+                                    'name' => $t->name,
+                                    'zone_code' => $t->zone_code,
+                                    'total_rows' => $rowsCount,
+                                    'seats_per_row' => $seatsPerRow,
+                                    'price' => (int) $t->price,
+                                ];
+                            })->values()->all());
+                        @endphp
+
+                        <div id="editSeatedZonesContainer" class="space-y-4">
+                            @foreach($initialSeatedZones as $idx => $zone)
+                                <div class="p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 seated-zone-card">
+                                    <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                                        <span class="text-xs font-extrabold text-indigo-400 uppercase tracking-wider">Khu vực #{{ $idx + 1 }}</span>
+                                        <button type="button" onclick="removeEditSeatedZoneRow(this)" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">
+                                            <i class="fa-solid fa-trash mr-1"></i> Xóa khu này
+                                        </button>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-[11px] text-slate-400 mb-1">Tên Hạng/Khu</label>
+                                            <input type="text" name="seated_zones[{{ $idx }}][name]" value="{{ $zone['name'] }}" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] text-slate-400 mb-1">Mã Dãy</label>
+                                            <input type="text" name="seated_zones[{{ $idx }}][zone_code]" value="{{ $zone['zone_code'] }}" maxlength="4" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs uppercase">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] text-slate-400 mb-1">Số Hàng</label>
+                                            <input type="number" name="seated_zones[{{ $idx }}][total_rows]" value="{{ $zone['total_rows'] }}" min="1" max="50" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] text-slate-400 mb-1">Ghế Mỗi Hàng</label>
+                                            <input type="number" name="seated_zones[{{ $idx }}][seats_per_row]" value="{{ $zone['seats_per_row'] }}" min="1" max="100" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                                        </div>
+                                        <div class="sm:col-span-5 flex items-center justify-between pt-1">
+                                            <div class="w-48">
+                                                <label class="block text-[11px] text-slate-400 mb-1">Đơn Giá Vé (VNĐ)</label>
+                                                <input type="number" name="seated_zones[{{ $idx }}][price]" value="{{ $zone['price'] }}" min="10000" step="10000" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs">
+                                            </div>
+                                            <span class="text-[11px] text-slate-400 font-mono">
+                                                {{ $zone['total_rows'] }} hàng x {{ $zone['seats_per_row'] }} ghế = {{ (int) $zone['total_rows'] * (int) $zone['seats_per_row'] }} ghế
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white flex items-center">
+                                    <i class="fa-solid fa-ticket text-emerald-400 mr-2"></i> Chỉnh Sửa Hạng Vé Đứng
+                                </h3>
+                                <p class="text-xs text-slate-400">Cập nhật tên hạng vé, giá vé và tổng số lượng vé phát hành.</p>
+                            </div>
+                            <button type="button" onclick="addEditStandingTicketRow()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors flex items-center space-x-1.5 shrink-0">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>Thêm Hạng Vé</span>
+                            </button>
+                        </div>
+
+                        @php
+                            $initialStanding = old('standing_tickets', $event->ticketTypes->map(fn ($t) => [
+                                'name' => $t->name,
+                                'price' => (int) $t->price,
+                                'quantity' => (int) $t->total_quantity,
+                            ])->values()->all());
+                        @endphp
+
+                        <div id="editStandingTicketsContainer" class="space-y-3">
+                            @foreach($initialStanding as $sIdx => $tier)
+                                <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 standing-tier-card">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Tên Hạng Vé</label>
+                                        <input type="text" name="standing_tickets[{{ $sIdx }}][name]" value="{{ $tier['name'] }}" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Giá Vé (VNĐ)</label>
+                                        <input type="number" name="standing_tickets[{{ $sIdx }}][price]" value="{{ $tier['price'] }}" min="10000" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs">
+                                    </div>
+                                    <div class="flex items-end space-x-2">
+                                        <div class="flex-1">
+                                            <label class="block text-[11px] text-slate-400 mb-1">Tổng Số Lượng Vé</label>
+                                            <input type="number" name="standing_tickets[{{ $sIdx }}][quantity]" value="{{ $tier['quantity'] }}" min="1" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                                        </div>
+                                        <button type="button" onclick="removeEditStandingRow(this)" class="p-2 rounded-lg bg-rose-950/60 text-rose-400 hover:bg-rose-900/60 text-xs">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                @else
+                    <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                        Danh Sách Hạng Vé / Khu Ghế Đã Thiết Lập
+                    </span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        @foreach($event->ticketTypes as $type)
+                            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-center justify-between text-xs">
+                                <div>
+                                    <span class="font-bold text-white">{{ $type->name }}</span>
+                                    <span class="text-slate-500 block text-[11px]">{{ $type->zone_code ? 'Dãy ' . $type->zone_code : 'Vé Đứng' }} • Còn {{ $type->remaining_quantity }}/{{ $type->total_quantity }} vé</span>
+                                </div>
+                                <span class="font-extrabold text-emerald-400">{{ number_format($type->price, 0, ',', '.') }} đ</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
-            <div class="pt-4 flex items-center justify-end space-x-3">
+            <div class="pt-4 flex flex-wrap items-center justify-end gap-3">
                 <a href="{{ route('organizer.dashboard') }}" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
-                    Hủy bỏ
+                    Quay lại
                 </a>
+                @if($canEditLayout && $event->isUnderMaintenance())
+                    <button type="submit" form="reopenMaintenanceForm" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">
+                        <i class="fa-solid fa-play mr-1.5"></i> Hủy sửa &amp; Mở bán lại
+                    </button>
+                @endif
                 <button type="submit" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30">
                     <i class="fa-solid fa-floppy-disk mr-1.5"></i> Cập Nhật Sự Kiện
                 </button>
             </div>
         </div>
     </form>
+
+    @if($canEditLayout && $event->isUnderMaintenance())
+        <form id="reopenMaintenanceForm" action="{{ route('organizer.events.maintenance', $event->id) }}" method="POST" class="hidden">
+            @csrf
+            <input type="hidden" name="enabled" value="0">
+        </form>
+    @endif
+
+    @if($canEditLayout)
+        <!-- Standalone Cancel Event Form (Never nested inside update form) -->
+        <div class="mt-8 p-6 rounded-3xl bg-rose-950/20 border border-rose-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <h3 class="text-sm font-bold text-rose-300 flex items-center">
+                    <i class="fa-solid fa-triangle-exclamation mr-2"></i> Hủy Sự Kiện Này
+                </h3>
+                <p class="text-xs text-slate-400">
+                    Vì chưa có khách hàng mua vé, bạn có thể hủy bỏ sự kiện này ngay lập tức (thao tác không thể hoàn tác).
+                </p>
+            </div>
+            <form action="{{ route('organizer.events.cancel', $event->id) }}" method="POST"
+                onsubmit="return confirm('Xác nhận hủy sự kiện \'{{ addslashes($event->title) }}\'?')">
+                @csrf
+                <button type="submit" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-600/20 whitespace-nowrap">
+                    <i class="fa-solid fa-ban mr-1.5"></i> Hủy Sự Kiện Này
+                </button>
+            </form>
+        </div>
+    @endif
 
 </div>
 @endsection
@@ -304,6 +487,96 @@
             document.getElementById('mockupCardTitleEdit').textContent = val;
             document.getElementById('mockupThumbTitleEdit').textContent = val;
         });
+    }
+
+    let editZoneIndex = {{ $event->isSeated() ? count($initialSeatedZones ?? []) : 0 }};
+    let editStandingIndex = {{ ! $event->isSeated() ? count($initialStanding ?? []) : 0 }};
+
+    function addEditSeatedZoneRow() {
+        const container = document.getElementById('editSeatedZonesContainer');
+        if (!container) return;
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl bg-slate-950 border border-slate-800 space-y-4 seated-zone-card';
+        card.innerHTML = `
+            <div class="flex items-center justify-between border-b border-slate-800/80 pb-2">
+                <span class="text-xs font-extrabold text-indigo-400 uppercase tracking-wider">Khu vực #${editZoneIndex + 1}</span>
+                <button type="button" onclick="removeEditSeatedZoneRow(this)" class="text-rose-400 hover:text-rose-300 text-xs font-semibold">
+                    <i class="fa-solid fa-trash mr-1"></i> Xóa khu này
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <div class="sm:col-span-2">
+                    <label class="block text-[11px] text-slate-400 mb-1">Tên Hạng/Khu</label>
+                    <input type="text" name="seated_zones[${editZoneIndex}][name]" value="Khán Đài Mới" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Mã Dãy</label>
+                    <input type="text" name="seated_zones[${editZoneIndex}][zone_code]" value="Z${editZoneIndex + 1}" maxlength="4" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs uppercase">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Số Hàng</label>
+                    <input type="number" name="seated_zones[${editZoneIndex}][total_rows]" value="3" min="1" max="50" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Ghế Mỗi Hàng</label>
+                    <input type="number" name="seated_zones[${editZoneIndex}][seats_per_row]" value="10" min="1" max="100" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                </div>
+                <div class="sm:col-span-5">
+                    <div class="w-48">
+                        <label class="block text-[11px] text-slate-400 mb-1">Đơn Giá Vé (VNĐ)</label>
+                        <input type="number" name="seated_zones[${editZoneIndex}][price]" value="1000000" min="10000" step="10000" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs">
+                    </div>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+        editZoneIndex++;
+    }
+
+    function removeEditSeatedZoneRow(btn) {
+        const container = document.getElementById('editSeatedZonesContainer');
+        if (container && container.querySelectorAll('.seated-zone-card').length <= 1) {
+            alert('Cần giữ lại ít nhất 1 khu vực ghế ngồi.');
+            return;
+        }
+        btn.closest('.seated-zone-card').remove();
+    }
+
+    function addEditStandingTicketRow() {
+        const container = document.getElementById('editStandingTicketsContainer');
+        if (!container) return;
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3 standing-tier-card';
+        card.innerHTML = `
+            <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Tên Hạng Vé</label>
+                <input type="text" name="standing_tickets[${editStandingIndex}][name]" value="Vé Đứng Mới" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+            </div>
+            <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Giá Vé (VNĐ)</label>
+                <input type="number" name="standing_tickets[${editStandingIndex}][price]" value="600000" min="10000" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs">
+            </div>
+            <div class="flex items-end space-x-2">
+                <div class="flex-1">
+                    <label class="block text-[11px] text-slate-400 mb-1">Tổng Số Lượng Vé</label>
+                    <input type="number" name="standing_tickets[${editStandingIndex}][quantity]" value="200" min="1" required class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs">
+                </div>
+                <button type="button" onclick="removeEditStandingRow(this)" class="p-2 rounded-lg bg-rose-950/60 text-rose-400 hover:bg-rose-900/60 text-xs">
+                    <i class="fa-solid fa-trash"></i>
+                </button>
+            </div>
+        `;
+        container.appendChild(card);
+        editStandingIndex++;
+    }
+
+    function removeEditStandingRow(btn) {
+        const container = document.getElementById('editStandingTicketsContainer');
+        if (container && container.querySelectorAll('.standing-tier-card').length <= 1) {
+            alert('Cần giữ lại ít nhất 1 hạng vé đứng.');
+            return;
+        }
+        btn.closest('.standing-tier-card').remove();
     }
 </script>
 @endpush

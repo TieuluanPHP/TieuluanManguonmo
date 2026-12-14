@@ -12,9 +12,11 @@ class ReviewController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
+        $this->forbidNonCustomerAction();
+
         $request->validate([
             'order_id' => ['required', 'exists:orders,id'],
-            'rating' => ['required', 'numeric', 'in:1,1.5,2,2.5,3,3.5,4,4.5,5'],
+            'rating' => ['required', 'numeric', 'in:1,1.0,1.5,2,2.0,2.5,3,3.0,3.5,4,4.0,4.5,5,5.0'],
             'comment' => ['nullable', 'string', 'max:1000'],
         ], [
             'order_id.required' => 'Mã đơn hàng không hợp lệ.',

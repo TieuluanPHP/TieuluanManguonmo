@@ -58,6 +58,14 @@
                         <button type="button" onclick="openFeaturedModal()" class="px-7 py-4 rounded-2xl text-sm font-extrabold text-white bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 shadow-xl shadow-orange-600/30 transition-all duration-300 transform hover:-translate-y-0.5 flex items-center">
                             <i class="fa-solid fa-star mr-2"></i> Đổi sự kiện nổi bật
                         </button>
+                    @elseif(Auth::check() && Auth::user()->isOrganizer())
+                        <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-6 py-4 rounded-2xl text-sm font-extrabold text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-all">
+                            <i class="fa-solid fa-eye mr-2"></i> Xem chi tiết
+                        </a>
+                    @elseif($featuredEvent->isUnderMaintenance())
+                        <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-7 py-4 rounded-2xl text-base font-extrabold text-amber-200 bg-amber-950/70 border border-amber-500/40 hover:bg-amber-900/70 transition-all">
+                            <i class="fa-solid fa-screwdriver-wrench mr-2 text-amber-400"></i> Đang Bảo Trì Sơ Đồ Ghế
+                        </a>
                     @else
                         <a href="{{ route('events.show', $featuredEvent->slug) }}" class="px-8 py-4 rounded-2xl text-base font-extrabold text-white bg-gradient-to-r from-fuchsia-600 via-pink-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-xl shadow-fuchsia-600/30 hover:shadow-fuchsia-600/50 transition-all duration-300 transform hover:-translate-y-0.5">
                             <i class="fa-solid fa-ticket mr-2"></i> Mua Vé Ngay Bây Giờ
@@ -186,9 +194,21 @@
                                 <i class="fa-solid {{ $event->isSeated() ? 'fa-chair' : 'fa-users' }} mr-1.5"></i>
                                 {{ $event->isSeated() ? 'Vé Ghế Ngồi' : 'Vé Đứng (GA)' }}
                             </span>
-                            @if($event->isBookingClosed())
+                            @if($event->isUnderMaintenance())
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-amber-600/90 text-white border border-amber-400/60 shadow-md">
+                                    <i class="fa-solid fa-screwdriver-wrench mr-1"></i> Đang bảo trì
+                                </span>
+                            @elseif($event->isBookingClosed())
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-amber-950/90 text-amber-300 border border-amber-500/50 shadow-md">
                                     <i class="fa-solid fa-lock mr-1"></i> Đóng cổng (Trước 24h)
+                                </span>
+                            @elseif($event->isSoldOut())
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-rose-950/90 text-rose-300 border border-rose-500/50 shadow-md">
+                                    <i class="fa-solid fa-fire-flame-curved mr-1"></i> Hết vé
+                                </span>
+                            @elseif($event->isClosingSoon())
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md bg-orange-600/90 text-white border border-orange-400/50 shadow-md">
+                                    <i class="fa-solid fa-hourglass-half mr-1"></i> Sắp đóng cổng
                                 </span>
                             @endif
                         </div>
@@ -235,9 +255,14 @@
                                     {{ number_format($event->ticketTypes->min('price') ?? 0, 0, ',', '.') }} đ
                                 </p>
                             </div>
-                            @if($event->canBeBooked())
+                            @if($event->isUnderMaintenance())
+                                <a href="{{ route('events.show', $event->slug) }}" class="px-4 py-2.5 rounded-xl text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-500/40 hover:bg-amber-900/60 transition-all flex items-center space-x-1.5">
+                                    <i class="fa-solid fa-screwdriver-wrench text-amber-400"></i>
+                                    <span>Đang bảo trì</span>
+                                </a>
+                            @elseif($event->canBeBooked())
                                 <a href="{{ route('events.show', $event->slug) }}" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-md shadow-fuchsia-600/20 transition-all">
-                                    {{ Auth::check() && Auth::user()->isAdmin() ? 'Xem chi tiết' : 'Xem & Đặt vé' }}
+                                    {{ Auth::check() && ! Auth::user()->isCustomer() ? 'Xem chi tiết' : 'Xem & Đặt vé' }}
                                 </a>
                             @else
                                 <a href="{{ route('events.show', $event->slug) }}" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 hover:text-white transition-all flex items-center space-x-1.5">
@@ -327,9 +352,7 @@
 
                         <div class="pt-4 mt-4 border-t border-slate-800/80 flex items-center justify-between">
                             <div class="flex items-center space-x-3">
-                                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-fuchsia-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center uppercase shadow">
-                                    {{ strtoupper(mb_substr($review->user->shown_name ?? 'K', 0, 1)) }}
-                                </div>
+                                <x-user-avatar :user="$review->user" size="w-9 h-9" rounded="rounded-full" text-size="text-xs" fallback-name="K" class="font-black shadow" />
                                 <div>
                                     <h4 class="text-xs font-bold text-white">{{ $review->user->shown_name ?? 'Khách hàng' }}</h4>
                                     <p class="text-[10px] text-slate-400 font-medium">

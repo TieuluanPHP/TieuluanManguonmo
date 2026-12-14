@@ -86,31 +86,23 @@
                         </div>
                     </a>
 
-                    <!-- Nav Links -->
-                    <nav class="hidden md:flex items-center space-x-1">
-                        <a href="{{ route('home') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('home') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                            <i class="fa-solid fa-fire mr-1.5 text-fuchsia-400"></i> Sự kiện Hot
-                        </a>
-                        @auth
-                            @if(! Auth::user()->isAdmin())
-                                <a href="{{ route('tickets.my') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('tickets.my') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                                    <i class="fa-solid fa-ticket mr-1.5 text-indigo-400"></i> Vé của tôi
-                                </a>
-                                <a href="{{ route('wallet.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('wallet.index') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                                    <i class="fa-solid fa-wallet mr-1.5 text-emerald-400"></i> Ví nạp tiền
-                                </a>
-                            @endif
-                        @endauth
-                        <a href="{{ route('faq.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('faq.*') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
-                            <i class="fa-solid fa-circle-question mr-1.5 text-amber-400"></i> Hỏi đáp & Hỗ trợ
-                        </a>
-                    </nav>
+                    @if(Auth::check() && Auth::user()->isCustomer())
+                        <!-- Nav Links (Customer purchase & wallet actions only) -->
+                        <nav class="hidden md:flex items-center space-x-1">
+                            <a href="{{ route('tickets.my') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('tickets.my') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
+                                <i class="fa-solid fa-ticket mr-1.5 text-indigo-400"></i> Vé của tôi
+                            </a>
+                            <a href="{{ route('wallet.index') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-colors {{ request()->routeIs('wallet.index') ? 'text-white bg-slate-800/80' : 'text-slate-300 hover:text-white hover:bg-slate-800/50' }}">
+                                <i class="fa-solid fa-wallet mr-1.5 text-emerald-400"></i> Ví nạp tiền
+                            </a>
+                        </nav>
+                    @endif
                 </div>
 
                 <!-- Right Action Navigation -->
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-3">
                     @auth
-                        @if(! Auth::user()->isAdmin())
+                        @if(Auth::user()->isCustomer())
                             <!-- Wallet Balance Badge -->
                             <a href="{{ route('wallet.index') }}" title="Bấm để nạp thêm tiền" class="hidden sm:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-emerald-500/30 hover:border-emerald-500/60 transition-colors shadow-sm">
                                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -122,27 +114,53 @@
                             </a>
                         @endif
 
-                        <!-- Role Specific Badges / Links -->
+                        <!-- Role Specific & Support Pill Tabs -->
                         @if(Auth::user()->isAdmin())
+                            @php
+                                $adminUnreadContacts = \App\Models\ContactMessage::where('status', 'unread')->count();
+                            @endphp
+                            <a href="{{ route('admin.contacts.index') }}" class="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider {{ request()->routeIs('admin.contacts.*') ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20' }} border transition-colors">
+                                <i class="fa-solid fa-inbox mr-1.5"></i> Hộp thư hỗ trợ
+                                @if($adminUnreadContacts > 0)
+                                    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                                        {{ $adminUnreadContacts }}
+                                    </span>
+                                @endif
+                            </a>
                             <a href="{{ route('admin.dashboard') }}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition-colors">
                                 <i class="fa-solid fa-shield-halved mr-1"></i> Admin Panel
                             </a>
-                        @elseif(Auth::user()->isOrganizer())
-                            <a href="{{ route('organizer.dashboard') }}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:bg-purple-500/20 transition-colors">
-                                <i class="fa-solid fa-building-columns mr-1"></i> Ban tổ chức
+                        @else
+                            @php
+                                $unreadSupportReplies = \App\Models\ContactMessage::where('user_id', Auth::id())
+                                    ->whereNotNull('admin_reply')
+                                    ->whereNull('user_read_at')
+                                    ->count();
+                            @endphp
+                            <a href="{{ route('faq.index') }}" class="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider {{ request()->routeIs('faq.*') ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20' }} border transition-colors">
+                                <i class="fa-solid fa-circle-question mr-1.5"></i> Hỏi đáp &amp; Hỗ trợ
+                                @if($unreadSupportReplies > 0)
+                                    <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-500 text-slate-950">
+                                        {{ $unreadSupportReplies }}
+                                    </span>
+                                @endif
                             </a>
-                        @elseif(Auth::user()->isCustomer())
-                            <a href="{{ route('organizer.request') }}" class="hidden lg:flex items-center text-xs font-medium text-slate-400 hover:text-fuchsia-400 transition-colors">
-                                <i class="fa-solid fa-handshake mr-1.5 text-fuchsia-400"></i> Trở thành Đối tác
-                            </a>
+
+                            @if(Auth::user()->isOrganizer())
+                                <a href="{{ route('organizer.dashboard') }}" class="px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-purple-500/10 border border-purple-500/30 text-purple-400 hover:bg-purple-500/20 transition-colors">
+                                    <i class="fa-solid fa-building-columns mr-1"></i> Ban tổ chức
+                                </a>
+                            @elseif(Auth::user()->isCustomer())
+                                <a href="{{ route('organizer.request') }}" class="hidden lg:flex items-center text-xs font-medium text-slate-400 hover:text-fuchsia-400 transition-colors">
+                                    <i class="fa-solid fa-handshake mr-1.5 text-fuchsia-400"></i> Trở thành Đối tác
+                                </a>
+                            @endif
                         @endif
 
                         <!-- User Profile Menu -->
                         <div class="relative group">
                             <button type="button" class="flex items-center space-x-2.5 p-1.5 rounded-xl bg-slate-800/60 border border-slate-700/60 hover:border-slate-600 transition-colors">
-                                <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-fuchsia-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs">
-                                    {{ strtoupper(mb_substr(Auth::user()->shown_name, 0, 1)) }}
-                                </div>
+                                <x-user-avatar :user="Auth::user()" size="w-8 h-8" rounded="rounded-lg" text-size="text-xs" border="border border-slate-600" />
                                 <span class="hidden md:inline-block text-sm font-semibold text-slate-200">
                                     {{ Auth::user()->shown_name }}
                                 </span>
@@ -151,19 +169,22 @@
 
                             <!-- Dropdown -->
                             <div class="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right">
-                                <div class="px-4 py-2.5 border-b border-slate-800/80">
-                                    <p class="text-xs text-slate-400">Tài khoản</p>
-                                    <p class="text-sm font-bold text-white truncate">{{ Auth::user()->shown_name }}</p>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
-                                        {{ Auth::user()->isAdmin() ? 'bg-rose-500/20 text-rose-300' : (Auth::user()->isOrganizer() ? 'bg-purple-500/20 text-purple-300' : 'bg-slate-700 text-slate-300') }}">
-                                        {{ Auth::user()->role }}
-                                    </span>
+                                <div class="px-4 py-2.5 border-b border-slate-800/80 flex items-center space-x-3">
+                                    <x-user-avatar :user="Auth::user()" size="w-9 h-9" rounded="rounded-xl" text-size="text-xs" border="border border-slate-700" />
+                                    <div class="min-w-0">
+                                        <p class="text-[11px] text-slate-400">Tài khoản</p>
+                                        <p class="text-sm font-bold text-white truncate">{{ Auth::user()->shown_name }}</p>
+                                        <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider
+                                            {{ Auth::user()->isAdmin() ? 'bg-rose-500/20 text-rose-300' : (Auth::user()->isOrganizer() ? 'bg-purple-500/20 text-purple-300' : 'bg-slate-700 text-slate-300') }}">
+                                            {{ Auth::user()->role }}
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <a href="{{ route('profile.edit') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
                                     <i class="fa-solid fa-user-gear w-5 text-fuchsia-400 mr-2"></i> Trang cá nhân
                                 </a>
-                                @if(! Auth::user()->isAdmin())
+                                @if(Auth::user()->isCustomer())
                                     <a href="{{ route('tickets.my') }}" class="flex items-center px-4 py-2.5 text-sm text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
                                         <i class="fa-solid fa-ticket w-5 text-indigo-400 mr-2"></i> Vé của tôi
                                     </a>
@@ -171,11 +192,19 @@
                                         <i class="fa-solid fa-wallet w-5 text-emerald-400 mr-2"></i> Ví & Nạp tiền
                                     </a>
                                 @endif
+                                @if(! Auth::user()->isAdmin())
+                                    <a href="{{ route('faq.index') }}" class="flex items-center px-4 py-2.5 text-sm text-amber-300 hover:bg-slate-800 hover:text-amber-200 transition-colors">
+                                        <i class="fa-solid fa-circle-question w-5 mr-2"></i> Hỏi đáp &amp; Hỗ trợ
+                                    </a>
+                                @endif
 
                                 @if(Auth::user()->isAdmin())
                                     <div class="border-t border-slate-800/80 my-1"></div>
                                     <a href="{{ route('admin.dashboard') }}" class="flex items-center px-4 py-2.5 text-sm text-rose-300 hover:bg-slate-800 transition-colors">
                                         <i class="fa-solid fa-gauge w-5 mr-2"></i> Bảng Quản trị Admin
+                                    </a>
+                                    <a href="{{ route('admin.users.index') }}" class="flex items-center px-4 py-2.5 text-sm text-sky-300 hover:bg-slate-800 transition-colors">
+                                        <i class="fa-solid fa-users-gear w-5 mr-2"></i> Quản lý Người dùng
                                     </a>
                                     <a href="{{ route('admin.taxonomies.index') }}" class="flex items-center px-4 py-2.5 text-sm text-fuchsia-300 hover:bg-slate-800 transition-colors">
                                         <i class="fa-solid fa-folder-plus w-5 mr-2"></i> Thêm Danh Mục
@@ -192,7 +221,7 @@
                                         <i class="fa-solid fa-tags w-5 mr-2"></i> Mã Giảm Giá
                                     </a>
                                     <a href="{{ route('organizer.finance') }}" class="flex items-center px-4 py-2.5 text-sm text-emerald-300 hover:bg-slate-800 transition-colors">
-                                        <i class="fa-solid fa-wallet w-5 mr-2"></i> Doanh thu & Rút tiền
+                                        <i class="fa-solid fa-building-columns w-5 mr-2"></i> Doanh thu & Rút tiền
                                     </a>
                                 @else
                                     <div class="border-t border-slate-800/80 my-1"></div>
@@ -258,7 +287,7 @@
     <!-- Global Footer -->
     <footer class="mt-20 border-t border-slate-900 bg-slate-950/60 backdrop-blur-md">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="grid grid-cols-1 {{ Auth::check() && ! Auth::user()->isAdmin() ? 'md:grid-cols-4' : 'md:grid-cols-3' }} gap-8">
                 <div class="space-y-4">
                     <div class="flex items-center space-x-3">
                         <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-fuchsia-600 to-indigo-600 flex items-center justify-center text-white">
@@ -296,14 +325,16 @@
                     </ul>
                 </div>
 
-                <div>
-                    <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Hỗ Trợ Khách Hàng</h3>
-                    <div class="space-y-3 text-sm text-slate-400">
-                        <p class="flex items-center"><i class="fa-solid fa-headset w-5 text-fuchsia-400 mr-2"></i> Hotline: 1900 8888 (8:00 - 22:00)</p>
-                        <p class="flex items-center"><i class="fa-solid fa-envelope w-5 text-indigo-400 mr-2"></i> support@megatix.local</p>
-                        <p class="flex items-center"><i class="fa-solid fa-location-dot w-5 text-rose-400 mr-2"></i> Hà Nội & TP. Hồ Chí Minh</p>
+                @if(Auth::check() && ! Auth::user()->isAdmin())
+                    <div>
+                        <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-300 mb-4">Hỗ Trợ Khách Hàng</h3>
+                        <div class="space-y-3 text-sm text-slate-400">
+                            <p class="flex items-center"><i class="fa-solid fa-headset w-5 text-fuchsia-400 mr-2"></i> Hotline: 1900 8888 (8:00 - 22:00)</p>
+                            <p class="flex items-center"><i class="fa-solid fa-envelope w-5 text-indigo-400 mr-2"></i> support@megatix.local</p>
+                            <p class="flex items-center"><i class="fa-solid fa-location-dot w-5 text-rose-400 mr-2"></i> Hà Nội & TP. Hồ Chí Minh</p>
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
 
             <div class="border-t border-slate-900 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400">

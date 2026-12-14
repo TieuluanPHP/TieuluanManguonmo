@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ContactMessage;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\OrganizerProfile;
@@ -20,11 +21,12 @@ class DashboardController extends Controller
         $pendingPartners = OrganizerProfile::where('status', 'pending')->count();
 
         $pendingEvents = Event::where('status', 'pending')->count();
-        $approvedEvents = Event::where('status', 'approved')->count();
+        $approvedEvents = Event::where('status', 'approved')->where('event_date', '>', now())->count();
 
         $totalGrossVolume = Order::where('status', 'paid')->sum('total_amount');
         $totalDeposits = WalletTransaction::where('type', 'deposit')->sum('amount');
         $pendingWithdrawalsCount = Withdrawal::where('status', 'pending')->count();
+        $unreadContactsCount = ContactMessage::where('status', 'unread')->count();
 
         // Recent items needing attention
         $recentPendingEvents = Event::with(['organizer', 'category', 'venue'])
@@ -48,6 +50,7 @@ class DashboardController extends Controller
             'totalGrossVolume',
             'totalDeposits',
             'pendingWithdrawalsCount',
+            'unreadContactsCount',
             'recentPendingEvents',
             'recentPendingPartners'
         ));

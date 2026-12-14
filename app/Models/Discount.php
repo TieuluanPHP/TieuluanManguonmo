@@ -62,4 +62,12 @@ class Discount extends Model
     {
         return $this->discount_type === 'sponsor';
     }
+
+    /**
+     * Platform-wide discount created/owned by an Admin with no specific event restriction.
+     */
+    public function isGlobal(): bool
+    {
+        return $this->event_id === null && (bool) $this->organizer?->isAdmin();
+    }
 }

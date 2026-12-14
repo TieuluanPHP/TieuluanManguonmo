@@ -15,6 +15,26 @@
                         <i class="fa-solid fa-calendar-xmark mr-1.5"></i>
                         ĐÃ KẾT THÚC / QUÁ HẠN
                     </span>
+                @elseif($event->isUnderMaintenance())
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md bg-amber-600/95 text-white shadow-lg shadow-amber-600/30">
+                        <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i>
+                        ĐANG BẢO TRÌ SƠ ĐỒ GHẾ
+                    </span>
+                @elseif($event->isBookingClosed())
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md bg-amber-600/90 text-white shadow-lg shadow-amber-600/30">
+                        <i class="fa-solid fa-lock mr-1.5"></i>
+                        ĐÃ ĐÓNG CỔNG (TRƯỚC 24H)
+                    </span>
+                @elseif($event->isSoldOut())
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md bg-rose-600/90 text-white shadow-lg shadow-rose-600/30">
+                        <i class="fa-solid fa-fire-flame-curved mr-1.5"></i>
+                        ĐÃ HẾT VÉ
+                    </span>
+                @elseif($event->isClosingSoon())
+                    <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md bg-orange-600/90 text-white shadow-lg shadow-orange-600/30">
+                        <i class="fa-solid fa-hourglass-half mr-1.5"></i>
+                        SẮP ĐÓNG CỔNG ĐẶT VÉ
+                    </span>
                 @endif
                 <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider backdrop-blur-md {{ $event->isSeated() ? 'bg-indigo-600/90 text-white' : 'bg-emerald-600/90 text-white' }}">
                     <i class="fa-solid {{ $event->isSeated() ? 'fa-chair' : 'fa-users' }} mr-1.5"></i>
@@ -158,6 +178,15 @@
                     </div>
 
                     <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 space-y-2 text-xs text-slate-300">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-slate-400 shrink-0">Ban tổ chức:</span>
+                            <div class="flex items-center space-x-2 min-w-0">
+                                <x-user-avatar :user="$event->organizer" size="w-5 h-5" rounded="rounded-full" text-size="text-[10px]" />
+                                <span class="font-bold text-fuchsia-300 truncate max-w-[160px]" title="{{ $event->organizer->organizerProfile->company_name ?? $event->organizer->shown_name }}">
+                                    {{ $event->organizer->organizerProfile->company_name ?? $event->organizer->shown_name }}
+                                </span>
+                            </div>
+                        </div>
                         <div class="flex items-center justify-between">
                             <span class="text-slate-400">Hình thức vé:</span>
                             <span class="font-bold text-white">{{ $event->isSeated() ? 'Chọn ghế theo dãy (A-5-12)' : 'Vé đứng tự do' }}</span>
@@ -166,7 +195,7 @@
                             <span class="text-slate-400">Cổng thanh toán:</span>
                             <span class="font-bold text-emerald-400">Ví nội bộ MEGATIX</span>
                         </div>
-                        @if(Auth::check() && ! Auth::user()->isAdmin())
+                        @if(Auth::check() && Auth::user()->isCustomer())
                             <div class="flex items-center justify-between pt-2 border-t border-slate-800">
                                 <span class="text-slate-400">Số dư ví của bạn:</span>
                                 <span class="font-extrabold text-white text-sm">{{ number_format(Auth::user()->balance, 0, ',', '.') }} đ</span>
@@ -174,7 +203,18 @@
                         @endif
                     </div>
 
-                    @if(! $event->canBeBooked())
+                    @if($event->isUnderMaintenance())
+                        <div class="space-y-3">
+                            <button type="button" disabled class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-amber-300 bg-amber-950/60 border border-amber-500/40 cursor-not-allowed shadow-lg flex items-center justify-center space-x-2">
+                                <i class="fa-solid fa-screwdriver-wrench text-amber-400"></i>
+                                <span>Đang Bảo Trì Sơ Đồ Ghế</span>
+                            </button>
+                            <p class="text-xs text-center text-amber-400/90 font-medium leading-relaxed">
+                                <i class="fa-solid fa-circle-info mr-1"></i>
+                                Ban tổ chức đang cập nhật lại sơ đồ ghế và hạng vé. Sự kiện sẽ sớm mở bán trở lại!
+                            </p>
+                        </div>
+                    @elseif(! $event->canBeBooked())
                         <div class="space-y-3">
                             <button type="button" disabled class="w-full py-4 px-6 rounded-2xl text-base font-extrabold text-slate-400 bg-slate-800/80 border border-slate-700/80 cursor-not-allowed shadow-lg flex items-center justify-center space-x-2">
                                 <i class="fa-solid fa-lock text-rose-400"></i>
@@ -199,6 +239,18 @@
                             </p>
                             <a href="{{ route('admin.events.index') }}" class="inline-block mt-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors">
                                 Đi tới Kiểm duyệt sự kiện
+                            </a>
+                        </div>
+                    @elseif(Auth::check() && Auth::user()->isOrganizer())
+                        <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 space-y-2 text-center">
+                            <p class="text-xs font-bold uppercase tracking-wider text-purple-300">
+                                <i class="fa-solid fa-building-columns mr-1.5"></i> Chế độ Ban tổ chức
+                            </p>
+                            <p class="text-xs text-slate-300">
+                                Tài khoản Ban tổ chức dùng để tổ chức sự kiện và quản lý doanh thu, không tham gia mua vé.
+                            </p>
+                            <a href="{{ route('organizer.dashboard') }}" class="inline-block mt-1 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-colors">
+                                Đi tới Quản lý Concert
                             </a>
                         </div>
                     @elseif(Auth::check())
@@ -232,7 +284,7 @@
 <!-- BOOKING POPUP MODAL (DROPDOWN SEAT PICKER)  -->
 <!-- ========================================== -->
 @if($event->canBeBooked())
-@if(Auth::check() && ! Auth::user()->isAdmin())
+@if(Auth::check() && Auth::user()->isCustomer())
 <div id="bookingModal" class="fixed inset-0 z-50 overflow-y-auto hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
@@ -262,11 +314,11 @@
                 <label for="modalTicketType" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
                     1. Chọn Hạng Vé / Khu Vực <span class="text-rose-500">*</span>
                 </label>
-                <select id="modalTicketType" name="ticket_type_id" required onchange="onTicketTypeChange()"
+                <select id="modalTicketType" name="ticket_type_id" {{ $event->isSeated() ? '' : 'required' }} onchange="onTicketTypeChange()"
                     class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
                     <option value="">-- Vui lòng chọn Hạng vé / Khu --</option>
                     @foreach($event->ticketTypes as $type)
-                        <option value="{{ $type->id }}" data-price="{{ $type->price }}" data-remaining="{{ $type->remaining_quantity }}">
+                        <option value="{{ $type->id }}" data-price="{{ $type->price }}" data-name="{{ $type->name }}" data-remaining="{{ $type->remaining_quantity }}">
                             {{ $type->name }} ({{ number_format($type->price, 0, ',', '.') }} đ) - Còn {{ $type->remaining_quantity }} vé
                         </option>
                     @endforeach
@@ -277,7 +329,7 @@
                 <!-- 2. Seated Concert: Row and Seat Dropdown Selectors -->
                 <div id="seatedControls" class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4">
                     <p class="text-xs font-bold text-slate-300 flex items-center">
-                        <i class="fa-solid fa-chair text-indigo-400 mr-2"></i> 2. Chọn Ghế Ngồi Từng Vị Trí:
+                        <i class="fa-solid fa-chair text-indigo-400 mr-2"></i> 2. Chọn Ghế Ngồi (Có thể chọn từ nhiều Khu &amp; Hàng ghế khác nhau):
                     </p>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -340,12 +392,19 @@
             <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
                 <label for="discount_code" class="block text-xs font-bold text-slate-300 flex items-center justify-between">
                     <span><i class="fa-solid fa-tag text-fuchsia-400 mr-1.5"></i> Mã Giảm Giá / Voucher (Nếu có)</span>
-                    <span class="text-[10px] text-slate-500 font-normal">Tự động trừ tiền khi xác nhận</span>
+                    <span class="text-[10px] text-slate-500 font-normal">Bấm Kiểm tra để xem giá sau giảm</span>
                 </label>
-                <div class="relative">
-                    <input type="text" id="discount_code" name="discount_code" placeholder="Nhập mã ví dụ: WELCOME20, COMBO15..."
-                        class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="discount_code" name="discount_code" oninput="onDiscountInputChanged()"
+                        placeholder="Nhập mã ví dụ: MEGATIX20, CHILLIES15..."
+                        class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                    <button type="button" id="btnCheckDiscount" onclick="checkDiscountCode()"
+                        class="px-4 py-2.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold shrink-0 shadow transition-colors flex items-center space-x-1.5">
+                        <i class="fa-solid fa-check-double"></i>
+                        <span>Kiểm tra</span>
+                    </button>
                 </div>
+                <p id="discountFeedback" class="hidden text-xs font-medium pt-1"></p>
             </div>
 
             <!-- Order Total & Wallet Comparison Box -->
@@ -355,7 +414,15 @@
                     <span class="font-bold text-fuchsia-300">{{ Auth::user()->shown_name }}</span>
                 </div>
                 <div class="flex items-center justify-between text-xs text-slate-400">
-                    <span>Tổng tiền vé:</span>
+                    <span>Tạm tính tiền vé:</span>
+                    <span id="displayOriginalAmount" class="font-bold text-slate-200">0 đ</span>
+                </div>
+                <div id="discountRow" class="hidden flex items-center justify-between text-xs text-fuchsia-300">
+                    <span>Giảm giá (<span id="discountCodeLabel" class="font-mono font-bold"></span> -<span id="discountPercentLabel">0</span>%):</span>
+                    <span id="displayDiscountAmount" class="font-extrabold text-fuchsia-400">-0 đ</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/60">
+                    <span>Tổng thanh toán:</span>
                     <span id="displayTotalAmount" class="text-lg font-black text-emerald-400">0 đ</span>
                 </div>
                 <div class="flex items-center justify-between text-xs text-slate-400">
@@ -387,7 +454,9 @@
     const userBalance = {{ Auth::check() ? Auth::user()->balance : 0 }};
     const isSeatedEvent = {{ $event->isSeated() ? 'true' : 'false' }};
     let currentTicketPrice = 0;
-    let selectedSeatsMap = new Map(); // seatId -> seatCode
+    let currentTicketTypeName = '';
+    let selectedSeatsMap = new Map(); // seatId -> { code, price, tierName }
+    let activeDiscount = null; // { code, percent, type }
 
     function openBookingModal() {
         const modal = document.getElementById('bookingModal');
@@ -405,12 +474,9 @@
         const selectedOption = typeSelect.options[typeSelect.selectedIndex];
         const ticketTypeId = typeSelect.value;
 
-        // Reset selected seats
-        selectedSeatsMap.clear();
-        updateSelectedSeatsView();
-
         if (!ticketTypeId) {
             currentTicketPrice = 0;
+            currentTicketTypeName = '';
             if (isSeatedEvent) {
                 resetRowSelect('Chọn Hạng vé trước');
                 resetSeatSelect('Chọn Hàng ghế trước');
@@ -420,6 +486,7 @@
         }
 
         currentTicketPrice = parseFloat(selectedOption.getAttribute('data-price')) || 0;
+        currentTicketTypeName = selectedOption.getAttribute('data-name') || '';
 
         if (isSeatedEvent) {
             // Load available rows via AJAX
@@ -505,7 +572,7 @@
         if (btnAdd) btnAdd.disabled = true;
     }
 
-    // Add seat to list
+    // Add seat to list (supports mixing seats from multiple zones and rows)
     function addSelectedSeat() {
         const seatSelect = document.getElementById('modalSeatSelect');
         const seatId = seatSelect.value;
@@ -514,8 +581,12 @@
         const selectedOption = seatSelect.options[seatSelect.selectedIndex];
         const seatCode = selectedOption.getAttribute('data-code') || selectedOption.textContent;
 
-        selectedSeatsMap.set(seatId.toString(), seatCode);
-        
+        selectedSeatsMap.set(seatId.toString(), {
+            code: seatCode,
+            price: currentTicketPrice,
+            tierName: currentTicketTypeName,
+        });
+
         // Remove from dropdown so can't add twice
         seatSelect.remove(seatSelect.selectedIndex);
 
@@ -526,8 +597,11 @@
     function removeSelectedSeat(seatId) {
         selectedSeatsMap.delete(seatId.toString());
         updateSelectedSeatsView();
-        // Reload seat dropdown for current row
-        onRowChange();
+        // Reload seat dropdown for current row if one is active
+        const rowSelect = document.getElementById('modalRowSelect');
+        if (rowSelect && rowSelect.value) {
+            onRowChange();
+        }
         calculateTotal();
     }
 
@@ -542,16 +616,32 @@
             return;
         }
 
-        selectedSeatsMap.forEach((code, id) => {
+        selectedSeatsMap.forEach((item, id) => {
             const badge = document.createElement('span');
             badge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600/30 text-indigo-200 border border-indigo-500/40 space-x-1.5';
-            badge.innerHTML = `
-                <span>${code}</span>
-                <button type="button" onclick="removeSelectedSeat('${id}')" class="text-rose-400 hover:text-rose-200 ml-1">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-                <input type="hidden" name="seat_ids[]" value="${id}">
-            `;
+
+            const codeSpan = document.createElement('span');
+            codeSpan.textContent = item.code;
+
+            const infoSpan = document.createElement('span');
+            infoSpan.className = 'text-[10px] text-slate-300 font-normal';
+            infoSpan.textContent = ' · ' + item.tierName + ' (' + new Intl.NumberFormat('vi-VN').format(item.price) + 'đ)';
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.className = 'text-rose-400 hover:text-rose-200 ml-1';
+            removeBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            removeBtn.addEventListener('click', () => removeSelectedSeat(id));
+
+            const hiddenInput = document.createElement('input');
+            hiddenInput.type = 'hidden';
+            hiddenInput.name = 'seat_ids[]';
+            hiddenInput.value = id;
+
+            badge.appendChild(codeSpan);
+            badge.appendChild(infoSpan);
+            badge.appendChild(removeBtn);
+            badge.appendChild(hiddenInput);
             container.appendChild(badge);
         });
     }
@@ -564,16 +654,129 @@
         calculateTotal();
     }
 
-    function calculateTotal() {
+    function getOrderSelectionSummary() {
         let quantity = 0;
+        let originalAmount = 0;
         if (isSeatedEvent) {
             quantity = selectedSeatsMap.size;
+            selectedSeatsMap.forEach(item => {
+                originalAmount += item.price;
+            });
         } else {
             const qInput = document.getElementById('modalQuantity');
             quantity = qInput ? parseInt(qInput.value) || 0 : 0;
+            originalAmount = currentTicketPrice * quantity;
+        }
+        return { quantity, originalAmount };
+    }
+
+    function onDiscountInputChanged() {
+        const input = document.getElementById('discount_code');
+        const currentVal = (input?.value || '').trim().toUpperCase();
+        if (activeDiscount && currentVal !== activeDiscount.code) {
+            activeDiscount = null;
+            setDiscountFeedback('', '');
+            calculateTotal();
+        } else if (!currentVal) {
+            setDiscountFeedback('', '');
+        }
+    }
+
+    function setDiscountFeedback(message, type) {
+        const el = document.getElementById('discountFeedback');
+        if (!el) return;
+        if (!message) {
+            el.textContent = '';
+            el.className = 'hidden text-xs font-medium pt-1';
+            return;
+        }
+        el.textContent = message;
+        el.className = type === 'success'
+            ? 'text-xs font-semibold text-emerald-400 pt-1'
+            : 'text-xs font-semibold text-rose-400 pt-1';
+    }
+
+    async function checkDiscountCode() {
+        const input = document.getElementById('discount_code');
+        const btn = document.getElementById('btnCheckDiscount');
+        const code = (input?.value || '').trim().toUpperCase();
+
+        if (!code) {
+            activeDiscount = null;
+            setDiscountFeedback('Vui lòng nhập mã giảm giá trước khi kiểm tra.', 'error');
+            calculateTotal();
+            return;
         }
 
-        const totalAmount = currentTicketPrice * quantity;
+        const { quantity, originalAmount } = getOrderSelectionSummary();
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+        if (btn) btn.disabled = true;
+        try {
+            const res = await fetch("{{ route('api.booking.check-discount') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    event_id: {{ $event->id }},
+                    discount_code: code,
+                    quantity: quantity,
+                    original_amount: originalAmount,
+                }),
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.valid) {
+                activeDiscount = null;
+                setDiscountFeedback(data.message || 'Mã giảm giá không hợp lệ.', 'error');
+            } else {
+                activeDiscount = {
+                    code: data.code,
+                    percent: Number(data.discount_percent),
+                    type: data.discount_type,
+                };
+                if (input) input.value = data.code;
+                setDiscountFeedback(data.message, 'success');
+            }
+        } catch (err) {
+            activeDiscount = null;
+            setDiscountFeedback('Không thể kiểm tra mã giảm giá lúc này. Vui lòng thử lại.', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+            calculateTotal();
+        }
+    }
+
+    function calculateTotal() {
+        const { quantity, originalAmount } = getOrderSelectionSummary();
+
+        // Auto-clear min_tickets preview if quantity drops below 2
+        if (activeDiscount && activeDiscount.type === 'min_tickets' && quantity < 2) {
+            activeDiscount = null;
+            setDiscountFeedback('Mã này chỉ áp dụng khi bạn mua từ 2 vé trở lên.', 'error');
+        }
+
+        let discountAmount = 0;
+        const discountRow = document.getElementById('discountRow');
+        if (activeDiscount && quantity > 0) {
+            discountAmount = Math.round(originalAmount * (activeDiscount.percent / 100));
+            document.getElementById('discountCodeLabel').textContent = activeDiscount.code;
+            document.getElementById('discountPercentLabel').textContent = activeDiscount.percent;
+            document.getElementById('displayDiscountAmount').textContent = '-' + new Intl.NumberFormat('vi-VN').format(discountAmount) + ' đ';
+            if (discountRow) discountRow.classList.remove('hidden');
+        } else if (discountRow) {
+            discountRow.classList.add('hidden');
+        }
+
+        const totalAmount = Math.max(0, originalAmount - discountAmount);
+
+        const originalEl = document.getElementById('displayOriginalAmount');
+        if (originalEl) {
+            originalEl.textContent = new Intl.NumberFormat('vi-VN').format(originalAmount) + ' đ';
+        }
         document.getElementById('displayTotalAmount').textContent = new Intl.NumberFormat('vi-VN').format(totalAmount) + ' đ';
 
         const btnSubmit = document.getElementById('btnSubmitOrder');

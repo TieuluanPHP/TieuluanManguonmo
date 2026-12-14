@@ -18,6 +18,20 @@
         </a>
     </div>
 
+    @if($errors->any())
+        <div class="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-start space-x-3">
+            <i class="fa-solid fa-circle-exclamation text-rose-400 mt-0.5"></i>
+            <div>
+                <p class="font-semibold text-rose-300">Không thể gửi đánh giá:</p>
+                <ul class="mt-1 list-disc list-inside space-y-0.5 text-xs text-rose-200">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        </div>
+    @endif
+
     @if($tickets->isEmpty())
         <div class="text-center py-20 bg-slate-900/60 rounded-3xl border border-slate-800">
             <div class="w-16 h-16 rounded-full bg-slate-800 text-slate-500 flex items-center justify-center mx-auto text-2xl mb-4">

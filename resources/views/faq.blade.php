@@ -100,7 +100,7 @@
                         <label for="name" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
                             Họ và tên <span class="text-rose-500">*</span>
                         </label>
-                        <input type="text" id="name" name="name" required value="{{ old('name', Auth::check() ? Auth::user()->name : '') }}"
+                        <input type="text" id="name" name="name" required value="{{ old('name', Auth::check() ? Auth::user()->shown_name : '') }}"
                             placeholder="Nguyễn Văn A"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
                         @error('name')
@@ -152,6 +152,80 @@
             </div>
         </div>
 
+    </div>
+
+    <!-- User Support History & Admin Replies -->
+    <div class="mt-12 bg-slate-900/90 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-4">
+            <div>
+                <h2 class="text-lg font-bold text-white flex items-center">
+                    <i class="fa-solid fa-comments text-emerald-400 mr-2.5"></i> Lịch Sử Yêu Cầu Hỗ Trợ &amp; Phản Hồi Từ Admin
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">
+                    Theo dõi trạng thái xử lý và đọc câu trả lời trực tiếp từ đội ngũ Quản trị viên MEGATIX.
+                </p>
+            </div>
+            <span class="text-xs font-semibold text-slate-400">{{ $myMessages->count() }} yêu cầu đã gửi</span>
+        </div>
+
+        @if($myMessages->isEmpty())
+            <div class="text-center py-10 text-xs text-slate-500">
+                Bạn chưa gửi yêu cầu hỗ trợ nào. Nếu cần giải đáp, hãy điền biểu mẫu phía trên.
+            </div>
+        @else
+            <div class="space-y-4">
+                @foreach($myMessages as $msg)
+                    <div class="p-5 rounded-2xl bg-slate-950/70 border {{ filled($msg->admin_reply) && $msg->user_read_at === null ? 'border-emerald-500/50' : 'border-slate-800' }} space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-white">{{ $msg->subject }}</h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Gửi lúc {{ $msg->created_at->format('H:i - d/m/Y') }}</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                @if(filled($msg->admin_reply) && $msg->user_read_at === null)
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500 text-slate-950">
+                                        Mới phản hồi
+                                    </span>
+                                @endif
+
+                                @if(filled($msg->admin_reply) || $msg->isResponded())
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                        <i class="fa-solid fa-check mr-1"></i> Admin đã trả lời
+                                    </span>
+                                @elseif($msg->isRead())
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                        Admin đã xem
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                        Chờ phản hồi
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs text-slate-300 whitespace-pre-line leading-relaxed">
+                            {{ $msg->message }}
+                        </div>
+
+                        @if(filled($msg->admin_reply))
+                            <div class="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 space-y-1.5">
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="font-bold text-emerald-300 flex items-center">
+                                        <i class="fa-solid fa-reply mr-1.5"></i>
+                                        Phản hồi từ {{ $msg->replier?->shown_name ?? 'Admin MEGATIX' }}
+                                    </span>
+                                    @if($msg->replied_at)
+                                        <span class="text-slate-400">{{ $msg->replied_at->format('H:i - d/m/Y') }}</span>
+                                    @endif
+                                </div>
+                                <p class="text-xs text-slate-100 whitespace-pre-line leading-relaxed">{{ $msg->admin_reply }}</p>
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 
 </div>

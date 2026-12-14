@@ -1,0 +1,283 @@
+================================================================================
+MEGATIX CONCERT BOOKING PLATFORM - TỔNG HỢP TẤT CẢ THAY ĐỔI ĐẾN HIỆN TẠI
+Cập nhật lúc: 2026-12-14
+Nhánh / Commit gốc gần nhất: 560d09e ("26/11 update") + các thay đổi chưa commit
+Trạng thái kiểm thử hiện tại:
+  - Laravel Pint (php vendor/bin/pint --dirty --test): PASSED
+  - PHPUnit Full Suite (php artisan test): 116 passed / 116 tests (980 assertions)
+================================================================================
+
+--------------------------------------------------------------------------------
+PHẦN 1. TÓM TẮT CÁC MỐC COMMIT TRƯỚC ĐÓ TRONG REPO
+--------------------------------------------------------------------------------
+1) Commit 853dce4 ("test1") - Khởi tạo nền tảng MEGATIX cốt lõi:
+   - Xây dựng hệ thống đặt vé Live Concert theo 3 vai trò: Customer, Organizer, Admin.
+   - Cơ chế Ví nội bộ & nạp tiền Sandbox (Mock Deposit), thanh toán đặt vé với khóa bi quan
+     (Pessimistic Locking / lockForUpdate) chống trùng ghế & âm số dư, cấp mã vé 8 ký tự.
+   - Hỗ trợ 2 loại sự kiện: Vé đứng (standing) và Ghế ngồi theo khu/hàng/ghế (seated) tải qua AJAX.
+   - Luồng Organizer: đăng ký đối tác, tạo/sửa concert, upload poster, xem doanh thu & yêu cầu rút tiền.
+   - Luồng Admin: duyệt đối tác, duyệt/từ chối/hủy concert (tự hoàn tiền 100%), duyệt rút tiền, thêm danh mục.
+   - Migrations gốc: 0001_01_01_000000 -> 2026_03_01_000005.
+
+2) Commit c85a0f7 ("Mô tả tính năng mới") - Bổ sung 4 nhóm tính năng mở rộng:
+   - Đánh giá đơn hàng 1.0 -> 5.0 sao (bước 0.5 sao) tại Vé của tôi & hiển thị điểm trung bình + đánh giá
+     nổi bật trên Trang chủ.
+   - Hệ thống Voucher / Mã giảm giá (first_time, min_tickets, sponsor, mỗi tài khoản dùng 1 lần/mã),
+     trang quản lý mã cho Ban tổ chức và tùy chọn tạo mã khởi tạo ngay lúc tạo concert.
+   - Báo cáo lọc doanh thu từ cao xuống thấp (Top -> Bottom) theo tên và mã #ID.
+   - Trang FAQ & gửi hỗ trợ khách hàng + Hộp thư hỗ trợ bên Admin.
+   - Migrations: 2026_03_01_000006 (reviews), 000007 (discounts), 000008 (contact_messages).
+
+3) Commit 26b260c ("chore: track .env file"):
+   - Đưa cấu hình .env chuẩn lên Git phục vụ đồng bộ giữa các máy demo.
+
+4) Commit 560d09e ("26/11 update") - Hồ sơ cá nhân, giao diện Admin & sự kiện nổi bật:
+   - Trang cá nhân (/profile): tách tên đăng nhập cố định (read-only) với tên hiển thị công khai
+     (cho phép trùng nhau) và form đổi mật khẩu riêng (000009_add_display_name_to_users_table).
+   - Ẩn toàn bộ UI người mua & chặn 403 khi Admin truy cập ví, Vé của tôi hoặc checkout.
+   - Cơ chế 1 Sự kiện nổi bật duy nhất trên Hero Trang chủ: Admin chọn qua popup dropdown hoặc hệ thống
+     tự chọn ngẫu nhiên theo ID khi chưa ghim / show hết hạn (000010_add_is_featured_to_events_table).
+
+--------------------------------------------------------------------------------
+PHẦN 2. TOÀN BỘ THAY ĐỔI MỚI TỪ SAU 560d09e ĐẾN HIỆN TẠI
+--------------------------------------------------------------------------------
+
+[A] PHÂN QUYỀN, GIAO DIỆN ĐIỀU HƯỚNG & BẢO VỆ THEO VAI TRÒ
+1. Khách vãng lai (Guest):
+   - Ẩn hoàn toàn mục "Hỏi đáp & Hỗ trợ" và khối "Hỗ Trợ Khách Hàng" (cả trên thanh điều hướng lẫn Footer);
+     truy cập trực tiếp /faq hoặc POST /faq/contact bị chuyển hướng sang trang đăng nhập.
+2. Ban tổ chức (Organizer) không mua vé như Admin:
+   - Xác nhận doanh thu Ban tổ chức tính từ đơn paid (100%, 0% phí sàn) — KHÔNG liên kết với Ví nạp tiền
+     cá nhân (users.balance).
+   - Ẩn toàn bộ "Vé của tôi", "Ví nạp tiền", "Số dư ví", nút mua vé và modal đặt vé trên Trang chủ,
+     Trang chi tiết concert và Menu tài khoản đối với cả Admin lẫn Organizer (chỉ Customer được mua vé).
+   - Trang chi tiết sự kiện hiển thị khung "Chế độ Ban tổ chức" trỏ về Dashboard BTC.
+   - Thay forbidAdminCustomerAction() thành forbidNonCustomerAction() tại Controller gốc để chặn HTTP 403
+     cả Admin và Organizer nếu truy cập trực tiếp /wallet, /my-tickets, /booking/checkout,
+     /api/booking/check-discount hoặc gửi đánh giá /reviews.
+   - Dọn đơn hàng mẫu cũ từng đứng tên organizer1 chuyển về tài khoản customer1.
+
+[B] LUỒNG HỎI ĐÁP & HỖ TRỢ HAI CHIỀU + CHUYỂN VỊ TRÍ TAB
+1. Bố cục thanh điều hướng (resources/views/layouts/app.blade.php):
+   - Bỏ liên kết "Hỏi đáp & Hỗ trợ" khỏi khu vực cạnh Logo MEGATIX.
+   - Chuyển sang dạng tab góc phải cùng kiểu với tab "Admin Panel" / "Ban tổ chức":
+     * Customer & Organizer thấy tab "Hỏi đáp & Hỗ trợ" (có badge xanh đếm số phản hồi mới chưa đọc).
+     * Admin KHÔNG hiển thị mục gửi hỗ trợ (ẩn ở Header, Dropdown và Footer); thay bằng tab
+       "Hộp thư hỗ trợ" (có badge đỏ đếm tin nhắn mới) ngay cạnh "Admin Panel".
+     * Admin vào /faq tự động chuyển hướng sang /admin/contacts; POST /faq/contact từ Admin bị chặn 403.
+2. Admin trả lời trực tiếp & User đọc được phản hồi:
+   - Migration 2026_03_01_000014_add_reply_columns_to_contact_messages_table.php thêm các cột
+     admin_reply, replied_at, replied_by, user_read_at vào contact_messages.
+   - Trang /admin/contacts bổ sung ô nhập câu trả lời trực tiếp gửi người dùng (bên cạnh ghi chú nội bộ);
+     khi gửi câu trả lời tự đánh dấu status = 'responded', ghi thời gian/Admin trả lời và đánh dấu chưa đọc cho user.
+   - Trang /faq hiển thị mục "Lịch Sử Yêu Cầu Hỗ Trợ & Phản Hồi Từ Admin" cho phép người dùng đọc
+     nội dung phản hồi trực tiếp từ Admin và tự động cập nhật user_read_at khi mở xem.
+
+[C] ĐẶT VÉ ĐA HÀNG GHẾ, VOUCHER TOÀN SÀN & SỬA LỖI ĐÁNH GIÁ
+1. Đặt vé ngồi gộp nhiều khu/hàng ghế (app/Http/Controllers/BookingController.php, events/show.blade.php):
+   - Cho phép chọn và thêm nhiều ghế từ nhiều khu/hàng ghế khác nhau trong cùng một giỏ/đơn đặt vé;
+     chỉ dùng seat_ids thay vì khóa cứng một ticket_type_id duy nhất.
+   - Dọn bỏ nút "Sự kiện hot" không cần thiết khỏi giao diện.
+   - Hiển thị tên Ban tổ chức phát hành trên trang chi tiết sự kiện.
+2. Kiểm tra mã giảm giá trực tiếp & Voucher toàn sàn:
+   - Bổ sung API POST /api/booking/check-discount và nút "Kiểm tra" ngay cạnh ô mã giảm giá trong Modal đặt vé:
+     kiểm tra điều kiện và hiển thị ngay dòng tiền được giảm + tổng tiền thanh toán sau giảm.
+   - Bổ sung mã giảm giá toàn sàn TEST (giảm 20%, áp dụng cho mọi concert của mọi Ban tổ chức,
+     Discount::isGlobal() = true khi event_id null và organizer thuộc Admin).
+   - Bổ sung thông báo lỗi rõ tên Ban tổ chức phát hành nếu nhập nhầm mã của BTC khác.
+3. Sửa lỗi gửi đánh giá (app/Http/Controllers/ReviewController.php, tickets/index.blade.php):
+   - Mở rộng rule rating thành in:1,1.0,1.5,2,2.0,2.5,3,3.0,3.5,4,4.0,4.5,5,5.0 để khớp giá trị chuỗi
+     radio từ form HTML ("5.0", "4.0"... không bị từ chối khi gửi).
+   - Hiển thị khối lỗi @if($errors->any()) trên trang /my-tickets để không nuốt lỗi ngầm.
+
+[D] TÁCH SỰ KIỆN KẾT THÚC, SỬA SƠ ĐỒ GHẾ, CHẾ ĐỘ BẢO TRÌ & HỦY SỰ KIỆN
+1. Tách riêng & khóa mọi thao tác với sự kiện Đã kết thúc:
+   - Admin (/admin/events): Tab "Đang mở bán" chỉ lọc status = 'approved' và event_date > now();
+     bổ sung tab "Đã kết thúc" (ended) và tab "Đang bảo trì" (maintenance). Các sự kiện đã kết thúc
+     hiển thị nhãn "Đã kết thúc" và khóa hoàn toàn các nút Duyệt / Từ chối / Hủy & Hoàn tiền
+     (ở cả bảng danh sách lẫn trang Preview và Controller).
+   - Organizer (/organizer/dashboard): Bổ sung lọc theo Trạng thái (Tất cả, Đang mở bán, Đang bảo trì,
+     Đã kết thúc, Chờ duyệt, Bị từ chối, Đã hủy). Sự kiện đã kết thúc bị khóa nút Sửa, Hủy và Bảo trì
+     trên giao diện lẫn Controller.
+   - Event::hasSoldTickets() kiểm tra cả đơn paid lẫn ghế có status = 'booked'.
+2. Sửa sơ đồ ghế & Tự hủy sự kiện trước khi có người mua vé:
+   - Trong Organizer\EventController@edit / update: khi chưa có người mua vé và chưa kết thúc/hủy,
+     Ban tổ chức có thể chỉnh sửa toàn bộ khu ghế ngồi (tên khu, mã dãy không trùng, số hàng,
+     ghế mỗi hàng, giá vé) hoặc hạng vé đứng; hệ thống tái tạo danh sách ghế sạch sẽ trong
+     DB::transaction() với lockForUpdate().
+   - Khi đã có khách mua vé (hoặc đơn hàng), sơ đồ ghế & hạng vé tự động khóa bảo vệ, chỉ cho phép sửa
+     tên, poster và mô tả.
+   - Bổ sung route POST /organizer/events/{id}/cancel (tên route organizer.events.cancel): cho phép
+     Ban tổ chức tự hủy concert ngay trên Dashboard hoặc trang Sửa nếu chưa có người mua vé;
+     nếu đã có người mua vé sẽ chặn và yêu cầu liên hệ Admin để hủy kèm hoàn tiền 100%.
+3. Chế độ "Đang bảo trì" khi đang sửa sơ đồ ghế:
+   - Migration 2026_03_01_000013_add_is_under_maintenance_to_events_table.php thêm cột is_under_maintenance.
+   - Khi Ban tổ chức mở trang Sửa đối với concert đang mở bán chưa có người mua vé, hệ thống tự động
+     bật is_under_maintenance = true; khi bấm "Cập Nhật Sự Kiện" hoặc "Hủy sửa & Mở bán lại"
+     (POST /organizer/events/{id}/maintenance), hệ thống tắt bảo trì để mở bán trở lại.
+   - Trong lúc bảo trì: Trang chủ & Chi tiết concert hiển thị badge/trạng thái "Đang bảo trì",
+     ẩn modal đặt vé, chặn API chọn dãy/ghế và chặn checkout cho đến khi bảo trì kết thúc.
+
+[E] CHUYỂN BỘ LỌC DOANH THU & NÂNG CẤP QUẢN LÝ ADMIN
+1. Đưa bộ lọc sự kiện theo tên, mã & doanh thu ra Quản lý Concert (/organizer/dashboard):
+   - Chuyển khung lọc (Tên sự kiện, Mã sự kiện #ID, Sắp xếp doanh thu Top -> Bottom / Bottom -> Top / Mới nhất)
+     cùng cột Mã (#ID) và Doanh thu từ trang Rút tiền (/organizer/finance) ra thẳng trang
+     Quản lý Concert (/organizer/dashboard); vẫn giữ 4 thẻ tổng quan toàn cục không bị sai lệch khi lọc.
+   - Trang /organizer/finance tập trung vào số dư khả dụng, form tạo yêu cầu rút tiền ngân hàng và
+     lịch sử đối soát rút tiền.
+2. Admin Quản lý Người dùng (/admin/users):
+   - Migration 2026_03_01_000011_add_is_active_to_users_table.php + Middleware EnsureUserIsActive
+     và kiểm tra đăng nhập trong AuthController.
+   - Bảng điều khiển /admin/users (Admin\UserController): thống kê tài khoản, tìm theo tên đăng nhập /
+     tên hiển thị / email, lọc theo vai trò & trạng thái, đổi vai trò (tự tạo/duyệt OrganizerProfile
+     khi nâng lên organizer), khóa/mở khóa đăng nhập, và xóa an toàn các tài khoản chưa phát sinh
+     đơn hàng/vé/sự kiện/rút tiền (tự chặn thao tác trên chính Admin đang đăng nhập).
+3. Admin Xóa mềm Danh mục (Thể loại, Địa điểm, Nghệ sĩ) & Lọc Kiểm duyệt Concert:
+   - Migrations 2026_03_01_000012 (categories) và 2026_03_01_000015 (venues, artists) thêm softDeletes.
+   - Models Category, Venue, Artist dùng SoftDeletes; Event::category(), venue(), artist() dùng ->withTrashed()
+     để mọi concert đang bán và vé cũ vẫn hiển thị đầy đủ không lỗi, đồng thời xóa mềm không kích hoạt
+     cascade xóa sự kiện.
+   - Tại /admin/taxonomies (Admin\TaxonomyController): bổ sung nút Xóa cho cả Thể loại, Địa điểm và Nghệ sĩ;
+     nếu Admin thêm lại Thể loại trùng tên đã xóa trước đó sẽ tự động khôi phục lại bản ghi cũ.
+   - Tại /organizer/events/create & store: tự động ẩn và chặn tạo mới concert bằng thể loại/địa điểm/nghệ sĩ
+     đã xóa (Rule::exists(...)->whereNull('deleted_at')).
+   - Tại /admin/events (Kiểm Duyệt & Quản Lý Concert): bổ sung bộ lọc theo Trạng thái và Thể loại concert
+     (kể cả thể loại đã xóa mềm nếu vẫn còn concert đang tồn tại, gắn nhãn "Đã ngừng tạo mới"), kết hợp tìm
+     theo tên concert hoặc tên Ban tổ chức/tên công ty.
+
+[F] DỮ LIỆU DEMO & ĐỒNG BỘ DATABASE (SEEDERS)
+1. Làm sạch tên sự kiện mẫu: bỏ toàn bộ các hậu tố trạng thái gắn cứng trong ngoặc khỏi title của
+   24 sự kiện (ví dụ bỏ "(Sắp Đóng Cổng)", "(Đã Cháy Vé)", "(Chờ Duyệt)", "(Đã Kết Thúc)", "(Đã Hủy...)")
+   để trạng thái hoàn toàn do badge động của hệ thống xử lý.
+2. Đa dạng Ban tổ chức & Khách hàng đánh giá:
+   - Tạo đủ organizer1 -> organizer5 và phân bổ các concert cho 5 đơn vị tổ chức khác nhau.
+   - Tạo bộ customer2 -> customer6 với tên hiển thị, số dư ví, mã vé và 5 đánh giá mẫu chân thực.
+3. Dữ liệu bán vé thật đa dạng trên 24 sự kiện:
+   - Nhóm bán nhiều vé / hết vé: Rap Việt (120/120), Mỹ Tâm Tri Âm (65/92), Họa Mi Tóc Nâu (48/100).
+   - Nhóm bán ít vé (2 -> 8 vé): Countdown Warm-Up, tlinh, Late Night Chill, Ravolution 2027,
+     Danang Sunset, Sơn Tùng M-TP Sky Symphony, Đen Vâu, Anh Trai Say Hi, Chillies, SOOBIN.
+   - Nhóm chưa bán được vé nào (0 vé, 0 đơn, mở sửa sơ đồ ghế / bảo trì / tự hủy): Hà Nội Symphony Night 2027
+     (organizer1, seated), Saigon Indie Acoustic Unplugged 2027 (organizer4, seated), Saigon Electro Midnight 2027
+     (organizer2, standing), cùng các concert pending/rejected/cancelled.
+   - Nhóm đã kết thúc (khóa mọi thao tác): Show Của Đen, Sky Tour, Ravolution Music Festival 2026,
+     Acoustic Đêm Đông Hà Nội.
+
+[G] ẢNH ĐẠI DIỆN TÀI KHOẢN (GIỐNG CƠ CHẾ CONCERT)
+1. Cột users.avatar & Upload file cục bộ:
+   - Migration 000016 thêm cột users.avatar (nullable); User::getAvatarUrlAttribute() hỗ trợ file trong
+     storage/app/public/users/avatars và URL ngoài (trả về null để hiển thị chữ cái viết tắt mặc định).
+   - Tại /profile (ProfileController::updateAvatar & destroyAvatar): kéo & thả ảnh JPG/JPEG/PNG/WEBP (<= 5MB),
+     xem trước ảnh và khung Mô Phỏng Hiển Thị Thực Tế đồng bộ realtime (Header Bar, Đánh giá trang chủ,
+     Hồ sơ/Quản trị), tự xóa ảnh cũ khi thay mới hoặc gỡ ảnh.
+2. Hiển thị đồng bộ toàn hệ thống qua Blade component <x-user-avatar />:
+   - Đồng bộ trên thanh điều hướng & dropdown, thẻ đánh giá Trang chủ, thông tin Ban tổ chức tại chi tiết
+     concert, bảng Quản lý Người dùng, Hộp thư hỗ trợ và Duyệt Concert của Admin.
+
+[H] MÃ BẢO MẬT 6 CHỮ SỐ & CHỨC NĂNG QUÊN MẬT KHẨU
+1. Migration 000017 thêm recovery_pin (bcrypt), recoverable_password_encrypted (Crypt APP_KEY),
+   recovery_failed_attempts và recovery_locked_until vào bảng users; tự động đồng bộ mã mặc định 123456
+   cho bộ 12 tài khoản demo (admin, organizer1..5, customer1..6).
+2. Đăng ký (/register): cho phép nhập tùy chọn mã bảo mật 6 chữ số ngay lúc đăng ký hoặc bỏ trống để cài sau.
+3. Trang cá nhân (/profile): mục Mã Bảo Mật 6 Chữ Số yêu cầu nhập đúng mật khẩu hiện tại và mã 6 chữ số để
+   thiết lập hoặc cập nhật lại mã (PUT /profile/recovery-pin).
+4. Quên mật khẩu (/forgot-password):
+   - Nhập tên đăng nhập + mã 6 chữ số, giới hạn tối đa 3 lần thử: sai cảnh báo rõ số lần còn lại, sai quá
+     3 lần tạm khóa khôi phục 15 phút.
+   - Nhập đúng trong 3 lần mở phiên xác minh (10 phút): hiển thị lại mật khẩu hiện tại (kèm nút sao chép)
+     và cung cấp tùy chọn đặt lại mật khẩu mới ngay bên dưới.
+
+--------------------------------------------------------------------------------
+PHẦN 3. DANH SÁCH TỆP ĐÃ THÊM MỚI & CHỈNH SỬA (TỪ COMMIT 560d09e ĐẾN HIỆN TẠI)
+--------------------------------------------------------------------------------
+
+[1] Files mới thêm (Untracked / Created):
+  - Migrations:
+    * database/migrations/2026_03_01_000011_add_is_active_to_users_table.php
+    * database/migrations/2026_03_01_000012_add_soft_deletes_to_categories_table.php
+    * database/migrations/2026_03_01_000013_add_is_under_maintenance_to_events_table.php
+    * database/migrations/2026_03_01_000014_add_reply_columns_to_contact_messages_table.php
+    * database/migrations/2026_03_01_000015_add_soft_deletes_to_venues_and_artists_table.php
+    * database/migrations/2026_03_01_000016_add_avatar_to_users_table.php
+    * database/migrations/2026_03_01_000017_add_recovery_pin_columns_to_users_table.php
+  - Controllers & Middleware:
+    * app/Http/Controllers/Admin/UserController.php
+    * app/Http/Middleware/EnsureUserIsActive.php
+  - Views & Components:
+    * resources/views/admin/users/index.blade.php
+    * resources/views/auth/forgot-password.blade.php
+    * resources/views/components/user-avatar.blade.php
+  - Seeders:
+    * database/seeders/DemoEventsSeeder.php
+    * database/seeders/DemoReviewsSeeder.php
+  - Tài liệu & Ghi chú:
+    * DEMO_FLOWS.md
+    * thay_doi_hien_tai.txt
+    * sua.txt
+  - Feature Tests mới:
+    * tests/Feature/AdminEventSearchTest.php
+    * tests/Feature/AdminUserManagementTest.php
+    * tests/Feature/CategoryDeletionTest.php
+    * tests/Feature/DatabaseSeederTest.php
+    * tests/Feature/DiscountPreviewTest.php
+    * tests/Feature/EndedEventAndMaintenanceTest.php
+    * tests/Feature/EventStatusesAndSearchTest.php
+    * tests/Feature/MultiZoneBookingTest.php
+    * tests/Feature/OrganizerEventManageTest.php
+    * tests/Feature/PasswordRecoveryTest.php
+    * tests/Feature/UserAvatarTest.php
+
+[2] Files đã chỉnh sửa (Modified):
+  - Controllers:
+    * app/Http/Controllers/Admin/ContactController.php
+    * app/Http/Controllers/Admin/DashboardController.php
+    * app/Http/Controllers/Admin/EventModerationController.php
+    * app/Http/Controllers/Admin/TaxonomyController.php
+    * app/Http/Controllers/AuthController.php
+    * app/Http/Controllers/BookingController.php
+    * app/Http/Controllers/Controller.php
+    * app/Http/Controllers/EventDetailController.php
+    * app/Http/Controllers/FaqController.php
+    * app/Http/Controllers/HomeController.php
+    * app/Http/Controllers/Organizer/DashboardController.php
+    * app/Http/Controllers/Organizer/EventController.php
+    * app/Http/Controllers/Organizer/FinanceController.php
+    * app/Http/Controllers/ProfileController.php
+    * app/Http/Controllers/ReviewController.php
+    * app/Http/Controllers/TicketController.php
+    * app/Http/Controllers/WalletController.php
+  - Models:
+    * app/Models/Artist.php
+    * app/Models/Category.php
+    * app/Models/ContactMessage.php
+    * app/Models/Discount.php
+    * app/Models/Event.php
+    * app/Models/User.php
+    * app/Models/Venue.php
+  - Bootstrap, Routes & Seeders:
+    * bootstrap/app.php
+    * routes/web.php
+    * database/seeders/DatabaseSeeder.php
+    * README.md
+  - Blade Views:
+    * resources/views/admin/contacts/index.blade.php
+    * resources/views/admin/dashboard.blade.php
+    * resources/views/admin/events/index.blade.php
+    * resources/views/admin/events/preview.blade.php
+    * resources/views/admin/taxonomies/index.blade.php
+    * resources/views/auth/login.blade.php
+    * resources/views/auth/register.blade.php
+    * resources/views/events/show.blade.php
+    * resources/views/faq.blade.php
+    * resources/views/home.blade.php
+    * resources/views/layouts/app.blade.php
+    * resources/views/organizer/dashboard.blade.php
+    * resources/views/organizer/events/edit.blade.php
+    * resources/views/organizer/finance/index.blade.php
+    * resources/views/profile/edit.blade.php
+    * resources/views/tickets/index.blade.php
+  - Feature Tests đã cập nhật:
+    * tests/Feature/AdminUiAndGuardTest.php
+    * tests/Feature/FaqAndContactTest.php
+    * tests/Feature/RevenueFilterTest.php
+    * tests/Feature/ReviewTest.php
+================================================================================

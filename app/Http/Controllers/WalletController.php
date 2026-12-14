@@ -13,7 +13,7 @@ class WalletController extends Controller
 {
     public function index(): View
     {
-        $this->forbidAdminCustomerAction();
+        $this->forbidNonCustomerAction();
 
         $user = Auth::user();
         $transactions = $user->walletTransactions()->paginate(15);
@@ -23,7 +23,7 @@ class WalletController extends Controller
 
     public function deposit(Request $request): RedirectResponse
     {
-        $this->forbidAdminCustomerAction();
+        $this->forbidNonCustomerAction();
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:50000', 'max:50000000'],

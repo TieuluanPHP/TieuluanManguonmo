@@ -24,21 +24,36 @@
             </h3>
 
             <!-- Add Form -->
-            <form action="{{ route('admin.taxonomies.category.store') }}" method="POST" class="flex space-x-2">
+            <form action="{{ route('admin.taxonomies.category.store') }}" method="POST" class="space-y-1.5">
                 @csrf
-                <input type="text" name="name" required placeholder="Tên thể loại mới..."
-                    class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0">
-                    + Thêm
-                </button>
+                <div class="flex space-x-2">
+                    <input type="text" name="name" required value="{{ old('name') }}" placeholder="Tên thể loại mới..."
+                        class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shrink-0">
+                        + Thêm
+                    </button>
+                </div>
+                @error('name')
+                    <p class="text-[11px] text-rose-400">{{ $message }}</p>
+                @enderror
             </form>
 
             <!-- List -->
             <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
                 @foreach($categories as $cat)
-                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between text-xs">
-                        <span class="font-bold text-white">{{ $cat->name }}</span>
-                        <span class="text-slate-500 text-[11px]">{{ $cat->events_count }} concert</span>
+                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <span class="font-bold text-white block truncate">{{ $cat->name }}</span>
+                            <span class="text-slate-500 text-[11px]">{{ $cat->events_count }} concert</span>
+                        </div>
+                        <form action="{{ route('admin.taxonomies.category.destroy', $cat->id) }}" method="POST"
+                            onsubmit="return confirm('Xóa thể loại \'{{ addslashes($cat->name) }}\'? Các sự kiện đang bán thuộc thể loại này vẫn hoạt động bình thường, nhưng sẽ không tạo sự kiện mới với thể loại này nữa.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60 text-[11px] font-bold transition-colors shrink-0" title="Xóa thể loại">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Xóa
+                            </button>
+                        </form>
                     </div>
                 @endforeach
             </div>
@@ -69,12 +84,22 @@
             <!-- List -->
             <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
                 @foreach($venues as $v)
-                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 text-xs">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-white">{{ $v->name }}</span>
-                            <span class="text-slate-500 text-[11px]">{{ $v->events_count }} concert</span>
+                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-bold text-white truncate">{{ $v->name }}</span>
+                                <span class="text-slate-500 text-[11px] shrink-0">{{ $v->events_count }} concert</span>
+                            </div>
+                            <p class="text-slate-400 text-[11px] mt-0.5 truncate">{{ $v->address }} ({{ $v->city }})</p>
                         </div>
-                        <p class="text-slate-400 text-[11px] mt-0.5 truncate">{{ $v->address }} ({{ $v->city }})</p>
+                        <form action="{{ route('admin.taxonomies.venue.destroy', $v->id) }}" method="POST"
+                            onsubmit="return confirm('Xóa địa điểm \'{{ addslashes($v->name) }}\'? Các sự kiện đang bán tại địa điểm này vẫn hoạt động bình thường, chỉ không thể tạo sự kiện mới với địa điểm này.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60 text-[11px] font-bold transition-colors shrink-0" title="Xóa địa điểm">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Xóa
+                            </button>
+                        </form>
                     </div>
                 @endforeach
             </div>
@@ -111,15 +136,25 @@
             <!-- List -->
             <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
                 @foreach($artists as $art)
-                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center space-x-3 text-xs">
-                        @if($art->image)
-                            <img src="{{ $art->image_url }}" alt="{{ $art->name }}" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-800">
-                        @endif
-                        <div class="flex-1 min-w-0">
-                            <span class="font-bold text-white block truncate">{{ $art->name }}</span>
-                            <span class="text-slate-400 text-[11px] truncate block">{{ $art->bio ?? '-' }}</span>
+                    <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center space-x-3 flex-1 min-w-0">
+                            @if($art->image)
+                                <img src="{{ $art->image_url }}" alt="{{ $art->name }}" class="w-8 h-8 rounded-lg object-cover shrink-0 border border-slate-800">
+                            @endif
+                            <div class="flex-1 min-w-0">
+                                <span class="font-bold text-white block truncate">{{ $art->name }}</span>
+                                <span class="text-slate-400 text-[11px] truncate block">{{ $art->bio ?? '-' }}</span>
+                                <span class="text-slate-500 text-[10px]">{{ $art->events_count }} show</span>
+                            </div>
                         </div>
-                        <span class="text-slate-500 text-[11px] shrink-0">{{ $art->events_count }} show</span>
+                        <form action="{{ route('admin.taxonomies.artist.destroy', $art->id) }}" method="POST"
+                            onsubmit="return confirm('Xóa nghệ sĩ \'{{ addslashes($art->name) }}\'? Các sự kiện đang bán của nghệ sĩ này vẫn hoạt động bình thường, chỉ không thể tạo sự kiện mới với nghệ sĩ này.')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-300 hover:bg-rose-900/60 text-[11px] font-bold transition-colors shrink-0" title="Xóa nghệ sĩ">
+                                <i class="fa-solid fa-trash-can mr-1"></i> Xóa
+                            </button>
+                        </form>
                     </div>
                 @endforeach
             </div>

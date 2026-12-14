@@ -10,7 +10,7 @@ class TicketController extends Controller
 {
     public function myTickets(): View
     {
-        $this->forbidAdminCustomerAction();
+        $this->forbidNonCustomerAction();
 
         $user = Auth::user();
 

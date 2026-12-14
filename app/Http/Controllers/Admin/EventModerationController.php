@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Event;
 use App\Models\Order;
 use App\Models\Seat;
@@ -18,17 +19,59 @@ class EventModerationController extends Controller
     public function index(Request $request): View
     {
         $status = $request->get('status', 'all');
+        $categoryId = (string) $request->get('category_id', '');
+        $search = trim((string) $request->get('search', ''));
+
+        $categories = Category::withTrashed()
+            ->where(function ($q) {
+                $q->whereNull('deleted_at')->orWhereHas('events');
+            })
+            ->orderBy('name')
+            ->get();
 
         $query = Event::with(['organizer.organizerProfile', 'category', 'venue', 'ticketTypes'])
             ->latest();
 
-        if ($status !== 'all') {
+        if ($status === 'approved') {
+            $query->where('status', 'approved')->where('event_date', '>', now());
+        } elseif ($status === 'maintenance') {
+            $query->where('status', 'approved')
+                ->where('event_date', '>', now())
+                ->where('is_under_maintenance', true);
+        } elseif ($status === 'ended') {
+            $query->where(function ($q) {
+                $q->where('status', 'ended')
+                    ->orWhere(function ($q2) {
+                        $q2->where('status', 'approved')->where('event_date', '<=', now());
+                    });
+            });
+        } elseif (in_array($status, ['pending', 'rejected', 'cancelled'], true)) {
             $query->where('status', $status);
+        } else {
+            $status = 'all';
+        }
+
+        if ($categoryId !== '') {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($search !== '') {
+            $keyword = '%'.$search.'%';
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', $keyword)
+                    ->orWhereHas('organizer', function ($orgQuery) use ($keyword) {
+                        $orgQuery->where('name', 'like', $keyword)
+                            ->orWhere('display_name', 'like', $keyword)
+                            ->orWhereHas('organizerProfile', function ($profileQuery) use ($keyword) {
+                                $profileQuery->where('company_name', 'like', $keyword);
+                            });
+                    });
+            });
         }
 
         $events = $query->paginate(15)->withQueryString();
 
-        return view('admin.events.index', compact('events', 'status'));
+        return view('admin.events.index', compact('events', 'categories', 'status', 'categoryId', 'search'));
     }
 
     public function preview(int $id): View
@@ -42,6 +85,10 @@ class EventModerationController extends Controller
     public function approve(int $id): RedirectResponse
     {
         $event = Event::findOrFail($id);
+        if ($event->isEnded()) {
+            return redirect()->back()->with('error', 'Sự kiện đã kết thúc, không thể thay đổi trạng thái phê duyệt.');
+        }
+
         $event->update([
             'status' => 'approved',
             'admin_rejection_reason' => null,
@@ -52,11 +99,15 @@ class EventModerationController extends Controller
 
     public function reject(Request $request, int $id): RedirectResponse
     {
+        $event = Event::findOrFail($id);
+        if ($event->isEnded()) {
+            return redirect()->back()->with('error', 'Sự kiện đã kết thúc, không thể từ chối duyệt.');
+        }
+
         $request->validate([
             'reason' => ['required', 'string', 'max:500'],
         ]);
 
-        $event = Event::findOrFail($id);
         $event->update([
             'status' => 'rejected',
             'admin_rejection_reason' => $request->reason,
@@ -71,10 +122,17 @@ class EventModerationController extends Controller
     public function cancel(Request $request, int $id): RedirectResponse
     {
         $event = Event::with('orders.user', 'orders.tickets')->findOrFail($id);
+        if ($event->isEnded()) {
+            return redirect()->back()->with('error', 'Sự kiện đã kết thúc, không thể hủy hay hoàn tiền.');
+        }
 
         DB::transaction(function () use ($event) {
             // 1. Mark event as cancelled
-            $event->update(['status' => 'cancelled']);
+            $event->update([
+                'status' => 'cancelled',
+                'is_featured' => false,
+                'is_under_maintenance' => false,
+            ]);
 
             // 2. Loop through all paid orders and refund 100%
             $paidOrders = Order::where('event_id', $event->id)->where('status', 'paid')->get();

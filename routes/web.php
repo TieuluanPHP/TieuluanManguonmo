@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EventModerationController;
 use App\Http\Controllers\Admin\OrganizerModerationController;
 use App\Http\Controllers\Admin\TaxonomyController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Admin\WithdrawalModerationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
@@ -29,20 +30,22 @@ use Illuminate\Support\Facades\Route;
 */
 Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/events/{slug}', [EventDetailController::class, 'show'])->name('events.show');
-Route::get('/faq', [FaqController::class, 'index'])->name('faq.index');
-Route::post('/faq/contact', [FaqController::class, 'submitContact'])->name('faq.contact.store');
 
 // AJAX API for Seat & Dropdown Selector
 Route::get('/api/events/{id}/ticket-types', [EventDetailController::class, 'apiTicketTypes'])->name('api.ticket-types');
 Route::get('/api/ticket-types/{id}/available-rows', [EventDetailController::class, 'apiAvailableRows'])->name('api.available-rows');
 Route::get('/api/ticket-types/{id}/rows/{row}/available-seats', [EventDetailController::class, 'apiAvailableSeats'])->name('api.available-seats');
 
-// Authentication Routes
+// Authentication & Password Recovery Routes
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.forgot');
+    Route::post('/forgot-password/verify', [AuthController::class, 'verifyRecoveryPin'])->name('password.forgot.verify');
+    Route::post('/forgot-password/reset', [AuthController::class, 'resetPasswordFromRecovery'])->name('password.forgot.reset');
+    Route::post('/forgot-password/clear', [AuthController::class, 'clearRecoverySession'])->name('password.forgot.clear');
 });
 
 /*
@@ -56,16 +59,24 @@ Route::middleware('auth')->group(function () {
     // User Profile (All roles)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile/display-name', [ProfileController::class, 'updateDisplayName'])->name('profile.display-name.update');
+    Route::put('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+    Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+    Route::put('/profile/recovery-pin', [ProfileController::class, 'updateRecoveryPin'])->name('profile.recovery-pin.update');
 
     // Wallet & Mock Sandbox
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');
     Route::post('/wallet/deposit', [WalletController::class, 'deposit'])->name('wallet.deposit');
 
     // Booking & Tickets
+    Route::post('/api/booking/check-discount', [BookingController::class, 'checkDiscount'])->name('api.booking.check-discount');
     Route::post('/booking/checkout', [BookingController::class, 'checkout'])->name('booking.checkout');
     Route::get('/my-tickets', [TicketController::class, 'myTickets'])->name('tickets.my');
     Route::post('/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+
+    // FAQ & Support (Authenticated only)
+    Route::get('/faq', [FaqController::class, 'index'])->name('faq.index');
+    Route::post('/faq/contact', [FaqController::class, 'submitContact'])->name('faq.contact.store');
 
     // Partner Onboarding Request
     Route::get('/become-organizer', [OrganizerRequestController::class, 'show'])->name('organizer.request');
@@ -83,11 +94,13 @@ Route::prefix('organizer')
     ->group(function () {
         Route::get('/dashboard', [OrganizerDashboardController::class, 'index'])->name('dashboard');
 
-        // Concert creation & editing
+        // Concert creation, editing, maintenance & self-cancel (before sales)
         Route::get('/events/create', [OrganizerEventController::class, 'create'])->name('events.create');
         Route::post('/events', [OrganizerEventController::class, 'store'])->name('events.store');
         Route::get('/events/{id}/edit', [OrganizerEventController::class, 'edit'])->name('events.edit');
         Route::put('/events/{id}', [OrganizerEventController::class, 'update'])->name('events.update');
+        Route::post('/events/{id}/cancel', [OrganizerEventController::class, 'cancel'])->name('events.cancel');
+        Route::post('/events/{id}/maintenance', [OrganizerEventController::class, 'toggleMaintenance'])->name('events.maintenance');
 
         // Finance & Payout Withdrawals
         Route::get('/finance', [OrganizerFinanceController::class, 'index'])->name('finance');
@@ -132,8 +145,17 @@ Route::prefix('admin')
         // System Taxonomies (Categories, Venues, Artists)
         Route::get('/taxonomies', [TaxonomyController::class, 'index'])->name('taxonomies.index');
         Route::post('/taxonomies/category', [TaxonomyController::class, 'storeCategory'])->name('taxonomies.category.store');
+        Route::delete('/taxonomies/category/{id}', [TaxonomyController::class, 'destroyCategory'])->name('taxonomies.category.destroy');
         Route::post('/taxonomies/venue', [TaxonomyController::class, 'storeVenue'])->name('taxonomies.venue.store');
+        Route::delete('/taxonomies/venue/{id}', [TaxonomyController::class, 'destroyVenue'])->name('taxonomies.venue.destroy');
         Route::post('/taxonomies/artist', [TaxonomyController::class, 'storeArtist'])->name('taxonomies.artist.store');
+        Route::delete('/taxonomies/artist/{id}', [TaxonomyController::class, 'destroyArtist'])->name('taxonomies.artist.destroy');
+
+        // User Management
+        Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('/users/{id}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
+        Route::post('/users/{id}/toggle-status', [AdminUserController::class, 'toggleStatus'])->name('users.toggle-status');
+        Route::delete('/users/{id}', [AdminUserController::class, 'destroy'])->name('users.destroy');
 
         // Customer Support & Contact Messages
         Route::get('/contacts', [AdminContactController::class, 'index'])->name('contacts.index');

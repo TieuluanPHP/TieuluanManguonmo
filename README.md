@@ -70,103 +70,58 @@
 
 ### Yêu cầu môi trường
 * **PHP:** >= 8.3
-* **Composer:** >= 2.x
-* **Node.js:** >= 18.x & NPM
-* **MySQL:** >= 8.0 (hoặc MariaDB 10.4+)
+* **Composer:** >= 2.x (nếu cài lại `vendor`)
+* **MySQL:** >= 8.0 / MariaDB (có sẵn trên Laragon / XAMPP)
 
-### Các bước cài đặt chi tiết
+### Các bước cài đặt nhanh (Tải về chạy Seed là dùng được)
 
 **Bước 1: Clone project về máy**
 ```bash
-git clone https://github.com/your-username/event-ticketing-laravel.git
-cd event-ticketing-laravel
+git clone https://github.com/TieuluanPHP/TieuluanManguonmo.git
+cd TieuluanManguonmo
 ```
 
-**Bước 2: Cài đặt các thư viện PHP (Composer Dependencies)**
+**Bước 2: Kiểm tra thư viện & file `.env`**
+> Repository đã đính kèm sẵn `.env` (kết nối `DB_DATABASE=megatix`, `DB_USERNAME=root`, `DB_PASSWORD=` và sẵn `APP_KEY`) cùng thư mục `vendor`. Nếu máy chưa có hoặc cần cài lại thư viện PHP:
 ```bash
 composer install
 ```
 
-**Bước 3: Cài đặt các gói thư viện Frontend (NPM Packages)**
+**Bước 3: Tạo database MySQL tên `megatix`**
+* Mở phpMyAdmin / HeidiSQL / Laragon Database và tạo CSDL trống tên `megatix` (collation `utf8mb4_unicode_ci`).
+* *(Nếu dùng cấu hình DB khác trong `.env`, nhớ cập nhật `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` tương ứng).*
+
+**Bước 4: Chạy Migration và Seeder dữ liệu mẫu**
 ```bash
-npm install
+php artisan migrate:fresh --seed
 ```
+Lệnh này tự động tạo toàn bộ bảng, `24` concert mẫu (đủ trạng thái đang mở bán, sắp đóng, bảo trì, đã kết thúc, chờ duyệt...), mã giảm giá (`TEST`, `MEGATIX20`, `WELCOME10`, `CHILLIES15`), vé điện tử & đánh giá mẫu.
 
-**Bước 4: Cấu hình file môi trường (.env)**
-```bash
-# Tạo file .env từ file mẫu
-cp .env.example .env
-
-# Sinh Application Encryption Key
-php artisan key:generate
-```
-
-Mở file `.env` và cập nhật thông tin CSDL cùng cấu hình thanh toán, gửi mail:
-```env
-APP_NAME="EventTicket"
-APP_ENV=local
-APP_KEY=base64:...
-APP_DEBUG=true
-APP_URL=http://localhost:8000
-
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=event_ticketing_db
-DB_USERNAME=root
-DB_PASSWORD=
-
-# Cấu hình Mail gửi vé điện tử (dùng Mailtrap để test)
-MAIL_MAILER=smtp
-MAIL_HOST=sandbox.smtp.mailtrap.io
-MAIL_PORT=2525
-MAIL_USERNAME=your_mailtrap_username
-MAIL_PASSWORD=your_mailtrap_password
-MAIL_FROM_ADDRESS="no-reply@eventticket.test"
-MAIL_FROM_NAME="${APP_NAME}"
-
-# Cấu hình thanh toán VNPay (Sandbox)
-VNPAY_TMN_CODE=your_tmn_code
-VNPAY_HASH_SECRET=your_hash_secret
-VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-```
-
-**Bước 5: Chạy Migration và nạp dữ liệu mẫu (Seeder)**
-```bash
-# Hãy tạo database event_ticketing_db trên MySQL trước, sau đó chạy:
-php artisan migrate --seed
-```
-
-**Bước 6: Tạo liên kết thư mục lưu trữ (Storage Link)**
+**Bước 5: Tạo liên kết thư mục lưu ảnh (`Storage Link`)**
 ```bash
 php artisan storage:link
 ```
+*(Bắt buộc chạy 1 lần để hiển thị ảnh Poster Concert, Nghệ sĩ và Ảnh đại diện tài khoản tải lên).*
 
-**Bước 7: Khởi chạy dự án**
-
-* Chạy Vite biên dịch asset và CSS:
-```bash
-npm run dev
-```
-
-* Mở một terminal khác và khởi chạy local server:
+**Bước 6: Khởi chạy website**
 ```bash
 php artisan serve
 ```
-
-* Truy cập hệ thống tại: `http://127.0.0.1:8000`
+Truy cập hệ thống tại: `http://127.0.0.1:8000` (hoặc cấu hình Virtual Host trên Laragon).
 
 ---
 
-## 🔑 Tài Khoản Thử Nghiệm Mặc Định (Demo Accounts)
+## 🔑 Tài Khoản Thử Nghiệm Mặc Định (Sau Khi Chạy Seed)
 
-Hệ thống cung cấp sẵn các tài khoản mẫu sau khi chạy `migrate --seed`:
+> Hệ thống đăng nhập bằng **Tên đăng nhập** (không dùng email). Mật khẩu chung: **`password123`** • Mã bảo mật 6 chữ số (dùng ở trang **Quên mật khẩu?**): **`123456`**.
 
-| Vai trò | Email đăng nhập | Mật khẩu mặc định | Ghi chú |
-| :--- | :--- | :--- | :--- |
-| **Quản trị viên (Admin)** | `admin@eventticket.test` | `password` | Quản lý toàn sàn & duyệt sự kiện |
-| **Ban tổ chức (Organizer)** | `organizer@eventticket.test` | `password` | Tạo sự kiện & soát vé QR |
-| **Khách hàng (Customer)** | `customer@eventticket.test` | `password` | Mua vé, xem vé điện tử |
+| Vai trò | Tên đăng nhập | Mật khẩu | Mã 6 số | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| **Quản trị viên (Admin)** | `admin` | `password123` | `123456` | Quản trị toàn sàn, kiểm duyệt concert, users, hộp thư hỗ trợ |
+| **Ban tổ chức (Organizer)** | `organizer1` – `organizer5` | `password123` | `123456` | Tạo/sửa concert, quản lý mã giảm giá, doanh thu & rút tiền |
+| **Khách hàng (Customer)** | `customer1` – `customer6` | `password123` | `123456` | Có sẵn số dư ví; `customer2`–`6` đã có sẵn vé & đánh giá mẫu |
+
+*Xem chi tiết toàn bộ luồng demo từng vai trò tại [DEMO_FLOWS.md](DEMO_FLOWS.md).*
 
 ---
 

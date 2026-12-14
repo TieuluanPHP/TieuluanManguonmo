@@ -18,11 +18,28 @@ class ContactMessage extends Model
         'message',
         'status',
         'admin_notes',
+        'admin_reply',
+        'replied_at',
+        'replied_by',
+        'user_read_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'replied_at' => 'datetime',
+            'user_read_at' => 'datetime',
+        ];
+    }
 
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function replier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'replied_by');
     }
 
     public function isUnread(): bool

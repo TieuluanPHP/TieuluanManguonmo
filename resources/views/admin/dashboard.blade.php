@@ -35,6 +35,14 @@
                 <i class="fa-solid fa-folder-plus text-fuchsia-400"></i>
                 <span>Thêm Danh Mục</span>
             </a>
+            <a href="{{ route('admin.users.index') }}" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 text-xs font-bold text-slate-200 transition-colors flex items-center space-x-1.5">
+                <i class="fa-solid fa-users-gear text-sky-400"></i>
+                <span>Người Dùng ({{ $totalUsers }})</span>
+            </a>
+            <a href="{{ route('admin.contacts.index') }}" class="px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-600 text-xs font-bold text-slate-200 transition-colors flex items-center space-x-1.5">
+                <i class="fa-solid fa-inbox text-amber-400"></i>
+                <span>Hộp Thư Hỗ Trợ ({{ $unreadContactsCount }})</span>
+            </a>
         </div>
     </div>
 

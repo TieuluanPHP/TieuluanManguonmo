@@ -40,11 +40,14 @@ class HomeController extends Controller
             $keyword = '%'.$request->search.'%';
             $query->where(function ($q) use ($keyword) {
                 $q->where('title', 'like', $keyword)
-                    ->orWhere('description', 'like', $keyword);
+                    ->orWhere('description', 'like', $keyword)
+                    ->orWhereHas('artist', function ($artistQuery) use ($keyword) {
+                        $artistQuery->where('name', 'like', $keyword);
+                    });
             });
         }
 
-        $events = $query->paginate(9)->withQueryString();
+        $events = $query->paginate(12)->withQueryString();
 
         // Eligible events pool for featured hero banner
         $eligibleFeaturedBase = Event::with(['venue', 'artist'])

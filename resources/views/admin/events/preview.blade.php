@@ -14,23 +14,33 @@
         </div>
 
         <div class="flex items-center space-x-3 shrink-0">
-            @if($event->status !== 'approved')
-                <form action="{{ route('admin.events.approve', $event->id) }}" method="POST">
-                    @csrf
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/30 transition-all">
-                        <i class="fa-solid fa-check mr-1.5"></i> Phê Duyệt Mở Bán
-                    </button>
-                </form>
-            @endif
+            @if($event->isEnded())
+                <span class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-bold">
+                    <i class="fa-solid fa-lock mr-1.5"></i> Sự kiện đã kết thúc — Khóa thao tác
+                </span>
+            @elseif($event->status === 'cancelled')
+                <span class="px-4 py-2 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs font-bold">
+                    <i class="fa-solid fa-ban mr-1.5"></i> Sự kiện đã bị hủy
+                </span>
+            @else
+                @if($event->status !== 'approved')
+                    <form action="{{ route('admin.events.approve', $event->id) }}" method="POST">
+                        @csrf
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-lg shadow-emerald-600/30 transition-all">
+                            <i class="fa-solid fa-check mr-1.5"></i> Phê Duyệt Mở Bán
+                        </button>
+                    </form>
+                @endif
 
-            @if($event->status !== 'rejected')
-                <form action="{{ route('admin.events.reject', $event->id) }}" method="POST" onsubmit="return confirmRejectPreview(this)">
-                    @csrf
-                    <input type="hidden" name="reason" value="">
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-300 hover:bg-rose-900/80 text-xs font-bold transition-all">
-                        <i class="fa-solid fa-xmark mr-1.5"></i> Từ Chối Duyệt
-                    </button>
-                </form>
+                @if($event->status !== 'rejected')
+                    <form action="{{ route('admin.events.reject', $event->id) }}" method="POST" onsubmit="return confirmRejectPreview(this)">
+                        @csrf
+                        <input type="hidden" name="reason" value="">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-950/80 border border-rose-500/50 text-rose-300 hover:bg-rose-900/80 text-xs font-bold transition-all">
+                            <i class="fa-solid fa-xmark mr-1.5"></i> Từ Chối Duyệt
+                        </button>
+                    </form>
+                @endif
             @endif
         </div>
     </div>

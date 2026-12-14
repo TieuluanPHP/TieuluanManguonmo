@@ -10,13 +10,34 @@ use Illuminate\View\View;
 
 class FaqController extends Controller
 {
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
-        return view('faq');
+        if (Auth::user()->isAdmin()) {
+            return redirect()->route('admin.contacts.index');
+        }
+
+        $myMessages = ContactMessage::with('replier')
+            ->where('user_id', Auth::id())
+            ->latest()
+            ->get();
+
+        $unreadReplyIds = $myMessages
+            ->filter(fn ($m) => filled($m->admin_reply) && $m->user_read_at === null)
+            ->pluck('id');
+
+        if ($unreadReplyIds->isNotEmpty()) {
+            ContactMessage::whereIn('id', $unreadReplyIds)->update(['user_read_at' => now()]);
+        }
+
+        return view('faq', compact('myMessages'));
     }
 
     public function submitContact(Request $request): RedirectResponse
     {
+        if (Auth::user()->isAdmin()) {
+            abort(403, 'Tài khoản Admin không gửi yêu cầu hỗ trợ. Vui lòng trả lời trong Hộp Thư Hỗ Trợ.');
+        }
+
         $request->validate([
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100'],
@@ -39,6 +60,6 @@ class FaqController extends Controller
             'status' => 'unread',
         ]);
 
-        return redirect()->route('faq.index')->with('success', 'Gửi thông tin thành công! Tin nhắn đã được lưu vào hệ thống và gửi tới Admin.');
+        return redirect()->route('faq.index')->with('success', 'Gửi thông tin thành công! Tin nhắn đã được gửi tới Admin và hiển thị trong lịch sử hỗ trợ bên dưới.');
     }
 }

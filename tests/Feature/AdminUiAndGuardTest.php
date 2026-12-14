@@ -18,6 +18,8 @@ class AdminUiAndGuardTest extends TestCase
 
     private User $admin;
 
+    private User $organizer;
+
     private User $customer;
 
     private Event $event;
@@ -36,7 +38,7 @@ class AdminUiAndGuardTest extends TestCase
             'balance' => 10000000,
         ]);
 
-        $organizer = User::create([
+        $this->organizer = User::create([
             'name' => 'organizer1',
             'email' => 'organizer@megatix.local',
             'password' => Hash::make('password123'),
@@ -57,7 +59,7 @@ class AdminUiAndGuardTest extends TestCase
         $artist = Artist::create(['name' => 'Sơn Tùng M-TP']);
 
         $this->event = Event::create([
-            'organizer_id' => $organizer->id,
+            'organizer_id' => $this->organizer->id,
             'category_id' => $category->id,
             'venue_id' => $venue->id,
             'artist_id' => $artist->id,
@@ -135,6 +137,62 @@ class AdminUiAndGuardTest extends TestCase
         $this->get(route('tickets.my'))
             ->assertStatus(403)
             ->assertSee('Anh tính làm gì');
+
+        $this->post(route('booking.checkout'), [
+            'event_id' => $this->event->id,
+            'ticket_type_id' => $this->ticketType->id,
+            'quantity' => 1,
+        ])
+            ->assertStatus(403)
+            ->assertSee('Anh tính làm gì');
+    }
+
+    public function test_organizer_does_not_see_tickets_wallet_or_buy_buttons_on_homepage_and_event_detail(): void
+    {
+        $this->actingAs($this->organizer);
+
+        $homeResponse = $this->get(route('home'));
+        $homeResponse->assertStatus(200);
+        $homeResponse->assertDontSee('Vé của tôi');
+        $homeResponse->assertDontSee('Ví nạp tiền');
+        $homeResponse->assertDontSee('Ví & Nạp tiền');
+        $homeResponse->assertDontSee('Số dư ví:');
+        $homeResponse->assertDontSee('Mua Vé Ngay Bây Giờ');
+        $homeResponse->assertDontSee('Xem & Đặt vé');
+        $homeResponse->assertSee('Xem chi tiết');
+        $homeResponse->assertSee('Ban tổ chức');
+
+        $detailResponse = $this->get(route('events.show', $this->event->slug));
+        $detailResponse->assertStatus(200);
+        $detailResponse->assertDontSee('Mua Vé Đứng Ngay');
+        $detailResponse->assertDontSee('Chọn Ghế & Mua Vé Ngay');
+        $detailResponse->assertDontSee('Số dư ví của bạn:');
+        $detailResponse->assertDontSee('id="bookingModal"', false);
+        $detailResponse->assertSee('Chế độ Ban tổ chức');
+    }
+
+    public function test_organizer_accessing_wallet_my_tickets_or_checkout_directly_is_forbidden(): void
+    {
+        $this->actingAs($this->organizer);
+
+        $this->get(route('wallet.index'))
+            ->assertStatus(403)
+            ->assertSee('Anh tính làm gì');
+
+        $this->post(route('wallet.deposit'), ['amount' => 100000])
+            ->assertStatus(403)
+            ->assertSee('Anh tính làm gì');
+
+        $this->get(route('tickets.my'))
+            ->assertStatus(403)
+            ->assertSee('Anh tính làm gì');
+
+        $this->postJson(route('api.booking.check-discount'), [
+            'event_id' => $this->event->id,
+            'discount_code' => 'TEST',
+            'quantity' => 1,
+            'original_amount' => 500000,
+        ])->assertStatus(403);
 
         $this->post(route('booking.checkout'), [
             'event_id' => $this->event->id,

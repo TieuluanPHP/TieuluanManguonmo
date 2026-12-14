@@ -114,11 +114,11 @@ class RevenueFilterTest extends TestCase
         ]);
     }
 
-    public function test_finance_page_orders_revenue_top_to_bottom_by_default(): void
+    public function test_organizer_dashboard_orders_revenue_top_to_bottom_by_default(): void
     {
         $this->actingAs($this->organizer);
 
-        $response = $this->get(route('organizer.finance'));
+        $response = $this->get(route('organizer.dashboard'));
         $response->assertStatus(200);
 
         // High revenue event must appear before low revenue event in the content
@@ -135,35 +135,45 @@ class RevenueFilterTest extends TestCase
         $this->assertTrue($posLow < $posZero, 'Low revenue event should appear before zero revenue event');
     }
 
-    public function test_filter_by_event_name(): void
+    public function test_dashboard_filter_by_event_name(): void
     {
         $this->actingAs($this->organizer);
 
-        $response = $this->get(route('organizer.finance', ['search' => 'Acoustic']));
+        $response = $this->get(route('organizer.dashboard', ['search' => 'Acoustic']));
         $response->assertStatus(200);
         $response->assertSee('Acoustic Night');
         $response->assertDontSee('Mega Stadium Live');
     }
 
-    public function test_filter_by_event_id(): void
+    public function test_dashboard_filter_by_event_id(): void
     {
         $this->actingAs($this->organizer);
 
-        $response = $this->get(route('organizer.finance', ['event_id' => $this->highRevenueEvent->id]));
+        $response = $this->get(route('organizer.dashboard', ['event_id' => $this->highRevenueEvent->id]));
         $response->assertStatus(200);
         $response->assertSee('Mega Stadium Live');
         $response->assertDontSee('Acoustic Night');
     }
 
-    public function test_total_revenue_card_is_not_corrupted_by_filters(): void
+    public function test_dashboard_total_revenue_card_is_not_corrupted_by_filters(): void
     {
         $this->actingAs($this->organizer);
 
         // Filter for low revenue event only
-        $response = $this->get(route('organizer.finance', ['event_id' => $this->lowRevenueEvent->id]));
+        $response = $this->get(route('organizer.dashboard', ['event_id' => $this->lowRevenueEvent->id]));
         $response->assertStatus(200);
 
         // Total revenue must still be 1,000,000 + 5,000,000 = 6,000,000
         $response->assertSee('6.000.000');
+    }
+
+    public function test_finance_page_focuses_on_withdrawals_without_event_filter_toolbar(): void
+    {
+        $this->actingAs($this->organizer);
+
+        $response = $this->get(route('organizer.finance'));
+        $response->assertStatus(200);
+        $response->assertSee('Lịch Sử Yêu Cầu Rút Tiền');
+        $response->assertDontSee('Báo Cáo Doanh Thu Từng Concert');
     }
 }

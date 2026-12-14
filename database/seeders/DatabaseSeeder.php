@@ -12,17 +12,23 @@ use App\Models\User;
 use App\Models\Venue;
 use App\Models\WalletTransaction;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $defaultPinHash = Hash::make('123456');
+        $defaultEncryptedPassword = Crypt::encryptString('password123');
+
         // 1. Super Admin
         $admin = User::create([
             'name' => 'admin',
             'email' => 'admin@megatix.local',
             'password' => Hash::make('password123'),
+            'recoverable_password_encrypted' => $defaultEncryptedPassword,
+            'recovery_pin' => $defaultPinHash,
             'role' => 'admin',
             'balance' => 10000000,
         ]);
@@ -32,6 +38,8 @@ class DatabaseSeeder extends Seeder
             'name' => 'organizer1',
             'email' => 'organizer@megatix.local',
             'password' => Hash::make('password123'),
+            'recoverable_password_encrypted' => $defaultEncryptedPassword,
+            'recovery_pin' => $defaultPinHash,
             'role' => 'organizer',
             'balance' => 0,
         ]);
@@ -49,6 +57,8 @@ class DatabaseSeeder extends Seeder
             'name' => 'customer1',
             'email' => 'customer@megatix.local',
             'password' => Hash::make('password123'),
+            'recoverable_password_encrypted' => $defaultEncryptedPassword,
+            'recovery_pin' => $defaultPinHash,
             'role' => 'customer',
             'balance' => 5000000,
         ]);
@@ -219,7 +229,7 @@ class DatabaseSeeder extends Seeder
             'category_id' => $catModels['rock-metal']->id,
             'venue_id' => $v3->id,
             'artist_id' => $a1->id,
-            'title' => 'Sky Tour - Kỷ Niệm 10 Năm Âm Nhạc (Đã Diễn Ra)',
+            'title' => 'Sky Tour - Kỷ Niệm 10 Năm Âm Nhạc',
             'slug' => 'sky-tour-ky-niem-10-nam-am-nhac',
             'description' => 'Đại nhạc hội bùng nổ cảm xúc đã diễn ra thành công rực rỡ với sự tham gia của hơn 15.000 khán giả cuồng nhiệt. Sự kiện đã kết thúc và toàn bộ cổng bán vé đã được đóng lại.',
             'poster_image' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
@@ -252,7 +262,7 @@ class DatabaseSeeder extends Seeder
             'category_id' => $catModels['edm-festival']->id,
             'venue_id' => $v1->id,
             'artist_id' => $a3->id,
-            'title' => 'Ravolution Music Festival (Sắp Bắt Đầu Tối Nay)',
+            'title' => 'Ravolution Music Festival 2026',
             'slug' => 'ravolution-music-festival-sap-bat-dau',
             'description' => 'Lễ hội âm nhạc điện tử cuồng nhiệt quy tụ hàng nghìn bạn trẻ. Sự kiện sẽ diễn ra trong vài giờ tới nên cổng bán vé trực tuyến đã tự động đóng 24 giờ trước để chốt danh sách.',
             'poster_image' => 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=80',
@@ -269,5 +279,11 @@ class DatabaseSeeder extends Seeder
             'total_quantity' => 100,
             'remaining_quantity' => 0,
         ]);
+
+        // 11. Seed full catalog of diverse events, venues, artists & sample vouchers
+        $this->call(DemoEventsSeeder::class);
+
+        // 12. Seed realistic sample customer accounts (customer2-6), orders, tickets & reviews
+        $this->call(DemoReviewsSeeder::class);
     }
 }

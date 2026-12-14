@@ -28,7 +28,13 @@ class EventDetailController extends Controller
     public function apiTicketTypes(int $eventId): JsonResponse
     {
         $event = Event::find($eventId);
-        if (! $event || ! $event->canBeBooked()) {
+        if (! $event) {
+            return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
+        }
+        if ($event->isUnderMaintenance()) {
+            return response()->json(['message' => 'Sự kiện đang trong thời gian bảo trì để cập nhật sơ đồ ghế. Vui lòng quay lại sau!'], 403);
+        }
+        if (! $event->canBeBooked()) {
             return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
         }
 
@@ -47,7 +53,13 @@ class EventDetailController extends Controller
     public function apiAvailableRows(int $ticketTypeId): JsonResponse
     {
         $ticketType = TicketType::with('event')->find($ticketTypeId);
-        if (! $ticketType || ! $ticketType->event || ! $ticketType->event->canBeBooked()) {
+        if (! $ticketType || ! $ticketType->event) {
+            return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
+        }
+        if ($ticketType->event->isUnderMaintenance()) {
+            return response()->json(['message' => 'Sự kiện đang bảo trì sơ đồ ghế, vui lòng quay lại sau!'], 403);
+        }
+        if (! $ticketType->event->canBeBooked()) {
             return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
         }
 
@@ -67,7 +79,13 @@ class EventDetailController extends Controller
     public function apiAvailableSeats(int $ticketTypeId, int $rowNumber): JsonResponse
     {
         $ticketType = TicketType::with('event')->find($ticketTypeId);
-        if (! $ticketType || ! $ticketType->event || ! $ticketType->event->canBeBooked()) {
+        if (! $ticketType || ! $ticketType->event) {
+            return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
+        }
+        if ($ticketType->event->isUnderMaintenance()) {
+            return response()->json(['message' => 'Sự kiện đang bảo trì sơ đồ ghế, vui lòng quay lại sau!'], 403);
+        }
+        if (! $ticketType->event->canBeBooked()) {
             return response()->json(['message' => 'Sự kiện này đã kết thúc hoặc không mở bán.'], 403);
         }
 
