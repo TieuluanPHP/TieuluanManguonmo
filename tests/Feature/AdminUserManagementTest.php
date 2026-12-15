@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -193,5 +194,32 @@ class AdminUserManagementTest extends TestCase
         $this->delete(route('admin.users.destroy', $this->organizer->id))
             ->assertSessionHas('error');
         $this->assertDatabaseHas('users', ['id' => $this->organizer->id]);
+    }
+
+    public function test_admin_can_view_synced_user_passwords_and_legacy_fallback_in_user_management(): void
+    {
+        $syncedUser = User::create([
+            'name' => 'synced_customer',
+            'display_name' => 'Khách Đã Đồng Bộ',
+            'password' => Hash::make('MyAdminSeePass99'),
+            'recoverable_password_encrypted' => Crypt::encryptString('MyAdminSeePass99'),
+            'role' => 'customer',
+            'balance' => 100000,
+        ]);
+
+        // customer1 from setUp has no recoverable_password_encrypted
+        $this->actingAs($this->admin);
+
+        $response = $this->get(route('admin.users.index'));
+        $response->assertStatus(200);
+        $response->assertSee('Mật khẩu');
+        $response->assertSee($syncedUser->name);
+        $response->assertSee('MyAdminSeePass99');
+        $response->assertSee('Chưa đồng bộ');
+
+        // Ensure non-admins never get access to user password listing
+        $this->actingAs($syncedUser)
+            ->get(route('admin.users.index'))
+            ->assertStatus(403);
     }
 }

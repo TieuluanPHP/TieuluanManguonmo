@@ -231,4 +231,36 @@ class ImageUploadTest extends TestCase
             $sampleArtist->image_url
         );
     }
+
+    public function test_replacing_poster_on_preset_concert_does_not_delete_shared_preset_file(): void
+    {
+        $this->actingAs($this->organizer);
+
+        Storage::disk('public')->put('events/posters/mytamcc.png', 'preset-binary-content');
+
+        $event = Event::create([
+            'organizer_id' => $this->organizer->id,
+            'category_id' => $this->category->id,
+            'venue_id' => $this->venue->id,
+            'title' => 'Mỹ Tâm Preset Concert',
+            'slug' => 'my-tam-preset-concert',
+            'description' => 'Mô tả sự kiện',
+            'poster_image' => 'events/posters/mytamcc.png',
+            'event_date' => now()->addDays(15),
+            'event_type' => 'standing',
+            'status' => 'pending',
+        ]);
+
+        $newFile = UploadedFile::fake()->image('custom_poster.png', 800, 600);
+        $this->put(route('organizer.events.update', $event->id), [
+            'title' => 'Mỹ Tâm Preset Concert',
+            'description' => 'Mô tả mới',
+            'poster_file' => $newFile,
+        ])->assertRedirect(route('organizer.dashboard'));
+
+        $event->refresh();
+        $this->assertNotEquals('events/posters/mytamcc.png', $event->poster_image);
+        Storage::disk('public')->assertExists('events/posters/mytamcc.png');
+        Storage::disk('public')->assertExists($event->poster_image);
+    }
 }

@@ -117,7 +117,7 @@
                         <!-- Role Specific & Support Pill Tabs -->
                         @if(Auth::user()->isAdmin())
                             @php
-                                $adminUnreadContacts = \App\Models\ContactMessage::where('status', 'unread')->count();
+                                $adminUnreadContacts = \App\Models\ContactMessage::where('status', '!=', 'responded')->count();
                             @endphp
                             <a href="{{ route('admin.contacts.index') }}" class="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider {{ request()->routeIs('admin.contacts.*') ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20' }} border transition-colors">
                                 <i class="fa-solid fa-inbox mr-1.5"></i> Hộp thư hỗ trợ
@@ -133,8 +133,7 @@
                         @else
                             @php
                                 $unreadSupportReplies = \App\Models\ContactMessage::where('user_id', Auth::id())
-                                    ->whereNotNull('admin_reply')
-                                    ->whereNull('user_read_at')
+                                    ->unreadForUserUpdates()
                                     ->count();
                             @endphp
                             <a href="{{ route('faq.index') }}" class="hidden sm:inline-flex items-center px-3.5 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider {{ request()->routeIs('faq.*') ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20' }} border transition-colors">

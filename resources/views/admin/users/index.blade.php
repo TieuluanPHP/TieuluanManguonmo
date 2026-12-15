@@ -81,6 +81,20 @@
 
     <!-- Users Table -->
     <div class="bg-slate-900/90 rounded-3xl p-6 sm:p-8 border border-slate-800 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <p class="text-xs text-slate-400">
+                <i class="fa-solid fa-key text-emerald-400 mr-1.5"></i>
+                Hiển thị {{ $users->count() }} tài khoản (bấm biểu tượng con mắt để xem hoặc sao chép mật khẩu).
+            </p>
+            @if(! $users->isEmpty())
+                <button type="button" id="toggleAllPasswordsBtn" onclick="toggleAllAdminPasswords()"
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition-colors inline-flex items-center space-x-1.5 self-start sm:self-auto">
+                    <i class="fa-regular fa-eye"></i>
+                    <span>Hiện tất cả mật khẩu</span>
+                </button>
+            @endif
+        </div>
+
         @if($users->isEmpty())
             <div class="text-center py-12 text-slate-500 text-xs">
                 Không tìm thấy người dùng nào phù hợp với bộ lọc hiện tại.
@@ -92,6 +106,7 @@
                         <tr>
                             <th class="py-3 px-4">ID</th>
                             <th class="py-3 px-4">Tài khoản & Hiển thị</th>
+                            <th class="py-3 px-4">Mật khẩu</th>
                             <th class="py-3 px-4">Vai trò</th>
                             <th class="py-3 px-4">Dữ liệu & Số dư ví</th>
                             <th class="py-3 px-4 text-center">Trạng thái</th>
@@ -120,6 +135,28 @@
                                             @endif
                                         </div>
                                     </div>
+                                </td>
+                                <td class="py-4 px-4 text-xs whitespace-nowrap">
+                                    @php
+                                        $plainPassword = $u->getRecoverablePlainPassword();
+                                    @endphp
+                                    @if($plainPassword !== null)
+                                        <div class="inline-flex items-center space-x-1.5 bg-slate-950/90 border border-slate-800 rounded-xl px-2.5 py-1.5">
+                                            <code id="pw-text-{{ $u->id }}" data-password="{{ $plainPassword }}" data-visible="0" class="admin-pw-code font-mono text-emerald-300 text-xs">••••••••</code>
+                                            <button type="button" onclick="toggleAdminUserPassword({{ $u->id }}, this)"
+                                                class="admin-pw-toggle-btn text-slate-400 hover:text-white transition-colors px-1" title="Hiện / Ẩn mật khẩu">
+                                                <i class="fa-regular fa-eye"></i>
+                                            </button>
+                                            <button type="button" onclick="copyAdminUserPassword({{ $u->id }})"
+                                                class="text-slate-400 hover:text-sky-300 transition-colors px-1" title="Sao chép mật khẩu">
+                                                <i class="fa-regular fa-copy"></i>
+                                            </button>
+                                        </div>
+                                    @else
+                                        <span class="text-[11px] text-slate-500 italic" title="Tài khoản cũ cần đăng nhập lại 1 lần để đồng bộ bản xem lại">
+                                            Chưa đồng bộ
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="py-4 px-4 whitespace-nowrap">
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider
@@ -201,4 +238,60 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script>
+    let allAdminPasswordsVisible = false;
+
+    function toggleAdminUserPassword(userId, btn) {
+        const codeEl = document.getElementById(`pw-text-${userId}`);
+        if (!codeEl) return;
+
+        const isVisible = codeEl.dataset.visible === '1';
+        if (isVisible) {
+            codeEl.textContent = '••••••••';
+            codeEl.dataset.visible = '0';
+            if (btn) btn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+        } else {
+            codeEl.textContent = codeEl.dataset.password || '';
+            codeEl.dataset.visible = '1';
+            if (btn) btn.innerHTML = '<i class="fa-regular fa-eye-slash text-amber-300"></i>';
+        }
+    }
+
+    function toggleAllAdminPasswords() {
+        allAdminPasswordsVisible = !allAdminPasswordsVisible;
+        const btnAll = document.getElementById('toggleAllPasswordsBtn');
+
+        document.querySelectorAll('.admin-pw-code').forEach((codeEl) => {
+            const container = codeEl.closest('div');
+            const toggleBtn = container ? container.querySelector('.admin-pw-toggle-btn') : null;
+            if (allAdminPasswordsVisible) {
+                codeEl.textContent = codeEl.dataset.password || '';
+                codeEl.dataset.visible = '1';
+                if (toggleBtn) toggleBtn.innerHTML = '<i class="fa-regular fa-eye-slash text-amber-300"></i>';
+            } else {
+                codeEl.textContent = '••••••••';
+                codeEl.dataset.visible = '0';
+                if (toggleBtn) toggleBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+            }
+        });
+
+        if (btnAll) {
+            btnAll.innerHTML = allAdminPasswordsVisible
+                ? '<i class="fa-regular fa-eye-slash text-amber-300"></i><span>Ẩn tất cả mật khẩu</span>'
+                : '<i class="fa-regular fa-eye"></i><span>Hiện tất cả mật khẩu</span>';
+        }
+    }
+
+    function copyAdminUserPassword(userId) {
+        const codeEl = document.getElementById(`pw-text-${userId}`);
+        if (!codeEl) return;
+        const pw = codeEl.dataset.password || '';
+        navigator.clipboard?.writeText(pw).then(() => {
+            alert('Đã sao chép mật khẩu tài khoản!');
+        });
+    }
+</script>
+@endpush
 @endsection

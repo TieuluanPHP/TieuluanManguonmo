@@ -170,13 +170,15 @@ class AdminEventSearchTest extends TestCase
         $byCat->assertDontSee('Sóng Nhạc Sài Gòn');
         $byCat->assertDontSee('Concert Ánh Trăng');
 
-        // Combine category_id + status
+        // Combine category_id + status (and verify duplicate status dropdown is removed)
         $byCatPending = $this->get(route('admin.events.index', [
             'category_id' => $rockCat->id,
             'status' => 'pending',
         ]));
         $byCatPending->assertStatus(200);
         $byCatPending->assertDontSee('Đêm Nhạc Rock Huyền Thoại');
+        $byCatPending->assertDontSee('id="status"', false);
+        $byCatPending->assertSee('type="hidden" name="status" value="pending"', false);
 
         // Delete Rock category -> existing concert remains unaffected & filterable in Admin
         $this->delete(route('admin.taxonomies.category.destroy', $rockCat->id))

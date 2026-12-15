@@ -19,9 +19,9 @@
         </div>
 
         @if($unreadCount > 0)
-            <div class="px-4 py-2 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold flex items-center space-x-2">
-                <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
-                <span>{{ $unreadCount }} tin nhắn mới chưa đọc</span>
+            <div class="px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span>{{ $unreadCount }} tin nhắn chờ xử lý</span>
             </div>
         @endif
     </div>
@@ -33,16 +33,12 @@
             Tất cả
         </a>
         <a href="{{ route('admin.contacts.index', ['status' => 'unread']) }}"
-            class="px-4 py-2 rounded-xl text-xs font-bold transition-colors {{ $status === 'unread' ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'text-slate-400 hover:text-white' }}">
-            Chưa đọc ({{ $unreadCount }})
-        </a>
-        <a href="{{ route('admin.contacts.index', ['status' => 'read']) }}"
-            class="px-4 py-2 rounded-xl text-xs font-bold transition-colors {{ $status === 'read' ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30' : 'text-slate-400 hover:text-white' }}">
-            Đã đọc
+            class="px-4 py-2 rounded-xl text-xs font-bold transition-colors {{ $status === 'unread' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'text-slate-400 hover:text-white' }}">
+            Chờ xử lý ({{ $unreadCount }})
         </a>
         <a href="{{ route('admin.contacts.index', ['status' => 'responded']) }}"
             class="px-4 py-2 rounded-xl text-xs font-bold transition-colors {{ $status === 'responded' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'text-slate-400 hover:text-white' }}">
-            Đã xử lý
+            Đã phản hồi
         </a>
     </div>
 
@@ -84,17 +80,13 @@
                         </div>
 
                         <div>
-                            @if($msg->isUnread())
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1.5 animate-ping"></span> MỚI / CHƯA ĐỌC
-                                </span>
-                            @elseif($msg->isRead())
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                    ĐÃ ĐỌC
+                            @if($msg->isResponded())
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    <i class="fa-solid fa-check mr-1.5"></i> ĐÃ PHẢN HỒI
                                 </span>
                             @else
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                    <i class="fa-solid fa-check mr-1.5"></i> ĐÃ XỬ LÝ
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5 animate-ping"></span> CHỜ XỬ LÝ
                                 </span>
                             @endif
                         </div>
@@ -128,30 +120,25 @@
                         </div>
                     @endif
 
-                    <!-- Reply & Status Action Form -->
+                    <!-- Reply Action Form (Bắt buộc nhập nội dung trả lời để chuyển sang Đã phản hồi) -->
                     <form action="{{ route('admin.contacts.status', $msg->id) }}" method="POST" class="pt-3 border-t border-slate-800/80 space-y-3">
                         @csrf
                         <div>
                             <label class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-300 mb-1">
-                                <i class="fa-solid fa-paper-plane mr-1"></i> Trả lời trực tiếp cho người dùng (User sẽ đọc được trong Hỏi đáp &amp; Hỗ trợ)
+                                <i class="fa-solid fa-paper-plane mr-1"></i> Nội dung trả lời người dùng <span class="text-rose-400">*</span> (Bắt buộc để chuyển sang Đã phản hồi)
                             </label>
-                            <textarea name="admin_reply" rows="2" maxlength="3000"
-                                placeholder="Nhập nội dung phản hồi gửi tới người dùng..."
+                            <textarea name="admin_reply" rows="2" maxlength="3000" required
+                                placeholder="Nhập rõ hướng xử lý hoặc câu trả lời để người dùng đọc trực tiếp..."
                                 class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">{{ $msg->admin_reply }}</textarea>
+                            @error('admin_reply')
+                                <p class="mt-1 text-xs text-rose-400">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="text-xs text-slate-400">Trạng thái:</span>
-                                <select name="status" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500">
-                                    <option value="unread" {{ $msg->status === 'unread' ? 'selected' : '' }}>Chưa đọc</option>
-                                    <option value="read" {{ $msg->status === 'read' ? 'selected' : '' }}>Đã đọc</option>
-                                    <option value="responded" {{ $msg->status === 'responded' ? 'selected' : '' }}>Đã xử lý</option>
-                                </select>
-                                <input type="text" name="admin_notes" value="{{ $msg->admin_notes }}" placeholder="Ghi chú nội bộ..." class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-rose-500">
-                            </div>
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
-                                <i class="fa-solid fa-reply mr-1.5"></i> Gửi Phản Hồi &amp; Lưu
+                            <input type="text" name="admin_notes" value="{{ $msg->admin_notes }}" placeholder="Ghi chú nội bộ Admin (tùy chọn)..." class="flex-1 min-w-[220px] px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors shrink-0">
+                                <i class="fa-solid fa-reply mr-1.5"></i> {{ $msg->isResponded() ? 'Cập Nhật Phản Hồi' : 'Gửi Phản Hồi' }}
                             </button>
                         </div>
                     </form>

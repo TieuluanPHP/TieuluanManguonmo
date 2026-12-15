@@ -10,6 +10,7 @@ use App\Models\Event;
 use App\Models\Seat;
 use App\Models\TicketType;
 use App\Models\Venue;
+use Database\Seeders\DemoEventsSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -133,12 +134,6 @@ class EventController extends Controller
         $hasSoldTickets = $event->hasSoldTickets();
         $canEditLayout = $event->canOrganizerEditLayout();
 
-        // Automatically put unsold open event into maintenance mode while editing seat map/details
-        if ($canEditLayout && $event->isApproved() && ! $event->is_under_maintenance) {
-            $event->update(['is_under_maintenance' => true]);
-            $event->refresh();
-        }
-
         return view('organizer.events.edit', compact('event', 'categories', 'venues', 'artists', 'hasSoldTickets', 'canEditLayout'));
     }
 
@@ -194,7 +189,11 @@ class EventController extends Controller
 
         $newPosterPath = null;
         if ($request->hasFile('poster_file')) {
-            if ($event->poster_image && ! str_starts_with($event->poster_image, 'http')) {
+            if (
+                $event->poster_image
+                && ! str_starts_with($event->poster_image, 'http')
+                && ! in_array($event->poster_image, DemoEventsSeeder::presetConcertPosters(), true)
+            ) {
                 Storage::disk('public')->delete($event->poster_image);
             }
             $newPosterPath = $request->file('poster_file')->store('events/posters', 'public');
@@ -335,7 +334,7 @@ class EventController extends Controller
             ? "Đã bật chế độ Đang bảo trì cho sự kiện '{$eventTitle}'."
             : "Đã tắt chế độ bảo trì — sự kiện '{$eventTitle}' đã mở bán trở lại!";
 
-        return redirect()->route('organizer.dashboard')->with('success', $msg);
+        return redirect()->back(fallback: route('organizer.dashboard'))->with('success', $msg);
     }
 
     /**

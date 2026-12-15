@@ -150,48 +150,44 @@ class FaqAndContactTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_admin_can_update_contact_message_status(): void
+    public function test_admin_must_provide_concrete_reply_and_user_sees_two_clear_states(): void
     {
-        $contact = ContactMessage::create([
-            'name' => 'Khách Hàng',
-            'email' => 'customer@example.com',
-            'subject' => 'Cần hỗ trợ',
-            'message' => 'Chi tiết cần hỗ trợ',
-            'status' => 'unread',
-        ]);
-
-        $this->actingAs($this->admin);
-
-        $response = $this->post(route('admin.contacts.status', $contact->id), [
-            'status' => 'read',
-            'admin_notes' => 'Đã xem và liên hệ qua điện thoại',
-        ]);
-
-        $response->assertRedirect();
-        $contact->refresh();
-        $this->assertEquals('read', $contact->status);
-        $this->assertEquals('Đã xem và liên hệ qua điện thoại', $contact->admin_notes);
-    }
-
-    public function test_admin_does_not_see_send_support_and_is_redirected_to_inbox(): void
-    {
-        $this->actingAs($this->admin);
-
-        $home = $this->get(route('home'));
-        $home->assertStatus(200);
-        $home->assertDontSee('Hỏi đáp & Hỗ trợ');
-        $home->assertDontSee(route('faq.index'));
-        $home->assertSee('Hộp thư hỗ trợ');
-
-        $this->get(route('faq.index'))
-            ->assertRedirect(route('admin.contacts.index'));
+        $this->actingAs($this->customer);
 
         $this->post(route('faq.contact.store'), [
-            'name' => 'Admin',
-            'email' => 'admin@megatix.local',
-            'subject' => 'Test',
-            'message' => 'Test message',
-        ])->assertStatus(403);
+            'name' => 'Nguyễn Văn B',
+            'email' => 'customer1@megatix.local',
+            'subject' => 'Yêu cầu kiểm tra giao dịch',
+            'message' => 'Nhờ Admin kiểm tra giúp đơn vừa thanh toán.',
+        ])->assertRedirect(route('faq.index'));
+
+        $contact = ContactMessage::firstOrFail();
+
+        // Customer starts with Chờ xử lý and no notification badge
+        $this->get(route('faq.index'))
+            ->assertStatus(200)
+            ->assertSee('Chờ xử lý')
+            ->assertDontSee('Đã đọc')
+            ->assertDontSee('Đang xử lý');
+
+        // Admin cannot change status without writing a real reply for the user
+        $this->actingAs($this->admin);
+        $this->post(route('admin.contacts.status', $contact->id), [
+            'admin_reply' => '   ',
+            'admin_notes' => 'Thử bỏ trống phản hồi',
+        ])->assertSessionHasErrors('admin_reply');
+
+        $contact->refresh();
+        $this->assertEquals('unread', $contact->status);
+        $this->assertNull($contact->admin_reply);
+
+        // Admin inbox only shows Chờ xử lý / Đã phản hồi (no Đã đọc or Đang xử lý)
+        $inbox = $this->get(route('admin.contacts.index'));
+        $inbox->assertStatus(200);
+        $inbox->assertSee('Chờ xử lý');
+        $inbox->assertSee('Đã phản hồi');
+        $inbox->assertDontSee('Đang xử lý');
+        $inbox->assertDontSee('<option value="read"', false);
     }
 
     public function test_admin_can_reply_to_contact_message_and_user_can_read_reply(): void
@@ -207,29 +203,38 @@ class FaqAndContactTest extends TestCase
 
         $contact = ContactMessage::firstOrFail();
 
-        // Admin replies to the user's message
+        // Admin replies directly with concrete answer
         $this->actingAs($this->admin);
         $this->post(route('admin.contacts.status', $contact->id), [
-            'status' => 'unread',
             'admin_reply' => 'Hệ thống hoàn tiền tự động trong vòng 5 giây sau khi Admin xác nhận hủy show nhé bạn!',
+            'admin_notes' => 'Đã hướng dẫn qua hộp thư',
         ])->assertRedirect();
 
         $contact->refresh();
         $this->assertEquals('responded', $contact->status);
         $this->assertEquals('Hệ thống hoàn tiền tự động trong vòng 5 giây sau khi Admin xác nhận hủy show nhé bạn!', $contact->admin_reply);
+        $this->assertEquals('Đã hướng dẫn qua hộp thư', $contact->admin_notes);
         $this->assertNotNull($contact->replied_at);
         $this->assertEquals($this->admin->id, $contact->replied_by);
         $this->assertNull($contact->user_read_at);
 
-        // User opens /faq and reads Admin's reply, then reply is marked as read
+        // Customer sees notification badge on header, then reads Admin's concrete reply in /faq
         $this->actingAs($this->customer);
+        $homeWithBadge = $this->get(route('home'));
+        $homeWithBadge->assertStatus(200);
+        $this->assertMatchesRegularExpression('/bg-emerald-500 text-slate-950">\s*1\s*<\/span>/', $homeWithBadge->getContent());
+
         $faqPage = $this->get(route('faq.index'));
         $faqPage->assertStatus(200);
         $faqPage->assertSee('Hỏi về hoàn tiền vé');
         $faqPage->assertSee('Hệ thống hoàn tiền tự động trong vòng 5 giây sau khi Admin xác nhận hủy show nhé bạn!');
         $faqPage->assertSee('Mới phản hồi');
+        $faqPage->assertSee('Đã phản hồi');
 
         $contact->refresh();
         $this->assertNotNull($contact->user_read_at);
+
+        // Badge clears once read
+        $this->get(route('home'))->assertDontSee('bg-emerald-500 text-slate-950', false);
     }
 }

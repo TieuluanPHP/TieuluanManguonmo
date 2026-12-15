@@ -39,9 +39,11 @@
         </div>
     </div>
 
-    <!-- Search & Filter by Status + Category + Name/Organizer -->
+    <!-- Search & Filter by Category + Name/Organizer (status controlled by top tabs) -->
     <form action="{{ route('admin.events.index') }}" method="GET" class="mb-6 p-4 rounded-2xl bg-slate-900/80 border border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-3 shadow-lg">
-        <div class="sm:col-span-5">
+        <input type="hidden" name="status" value="{{ $status }}">
+
+        <div class="sm:col-span-6">
             <label for="search" class="block text-[11px] font-semibold text-slate-400 mb-1">Tên concert hoặc Ban tổ chức</label>
             <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-500 text-xs"></i>
@@ -51,20 +53,7 @@
             </div>
         </div>
 
-        <div class="sm:col-span-3">
-            <label for="status" class="block text-[11px] font-semibold text-slate-400 mb-1">Trạng thái concert</label>
-            <select id="status" name="status" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="all" {{ $status === 'all' ? 'selected' : '' }}>Tất cả trạng thái</option>
-                <option value="pending" {{ $status === 'pending' ? 'selected' : '' }}>Chờ duyệt</option>
-                <option value="approved" {{ $status === 'approved' ? 'selected' : '' }}>Đang mở bán</option>
-                <option value="maintenance" {{ $status === 'maintenance' ? 'selected' : '' }}>Đang bảo trì</option>
-                <option value="ended" {{ $status === 'ended' ? 'selected' : '' }}>Đã kết thúc</option>
-                <option value="rejected" {{ $status === 'rejected' ? 'selected' : '' }}>Bị từ chối</option>
-                <option value="cancelled" {{ $status === 'cancelled' ? 'selected' : '' }}>Đã hủy</option>
-            </select>
-        </div>
-
-        <div class="sm:col-span-2">
+        <div class="sm:col-span-4">
             <label for="category_id" class="block text-[11px] font-semibold text-slate-400 mb-1">Thể loại concert</label>
             <select id="category_id" name="category_id" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <option value="">Tất cả thể loại</option>

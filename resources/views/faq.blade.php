@@ -175,30 +175,30 @@
         @else
             <div class="space-y-4">
                 @foreach($myMessages as $msg)
-                    <div class="p-5 rounded-2xl bg-slate-950/70 border {{ filled($msg->admin_reply) && $msg->user_read_at === null ? 'border-emerald-500/50' : 'border-slate-800' }} space-y-3">
+                    @php
+                        $isUnreadUpdate = $msg->hasUnreadUpdateForUser();
+                        $isResponded = $msg->isResponded() || filled($msg->admin_reply);
+                    @endphp
+                    <div class="p-5 rounded-2xl bg-slate-950/70 border {{ $isUnreadUpdate ? 'border-emerald-500/50' : 'border-slate-800' }} space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h3 class="text-sm font-bold text-white">{{ $msg->subject }}</h3>
                                 <p class="text-[11px] text-slate-500 mt-0.5">Gửi lúc {{ $msg->created_at->format('H:i - d/m/Y') }}</p>
                             </div>
                             <div class="flex items-center space-x-2">
-                                @if(filled($msg->admin_reply) && $msg->user_read_at === null)
+                                @if($isUnreadUpdate)
                                     <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500 text-slate-950">
                                         Mới phản hồi
                                     </span>
                                 @endif
 
-                                @if(filled($msg->admin_reply) || $msg->isResponded())
+                                @if($isResponded)
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                        <i class="fa-solid fa-check mr-1"></i> Admin đã trả lời
-                                    </span>
-                                @elseif($msg->isRead())
-                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                        Admin đã xem
+                                        <i class="fa-solid fa-check mr-1"></i> Đã phản hồi
                                     </span>
                                 @else
                                     <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                        Chờ phản hồi
+                                        <i class="fa-regular fa-clock mr-1"></i> Chờ xử lý
                                     </span>
                                 @endif
                             </div>
@@ -220,6 +220,16 @@
                                     @endif
                                 </div>
                                 <p class="text-xs text-slate-100 whitespace-pre-line leading-relaxed">{{ $msg->admin_reply }}</p>
+                            </div>
+                        @elseif($isResponded)
+                            <div class="p-3.5 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200 flex items-center space-x-2">
+                                <i class="fa-solid fa-circle-check text-emerald-400 shrink-0"></i>
+                                <span>Quản trị viên đã hoàn tất xử lý yêu cầu này.</span>
+                            </div>
+                        @else
+                            <div class="p-3.5 rounded-xl bg-amber-950/20 border border-amber-500/20 text-xs text-amber-200/90 flex items-center space-x-2">
+                                <i class="fa-regular fa-hourglass-half text-amber-400 shrink-0"></i>
+                                <span>Yêu cầu của bạn đang chờ Quản trị viên tiếp nhận và trả lời cụ thể.</span>
                             </div>
                         @endif
                     </div>

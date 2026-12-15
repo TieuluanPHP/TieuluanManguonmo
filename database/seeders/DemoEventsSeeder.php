@@ -27,6 +27,7 @@ class DemoEventsSeeder extends Seeder
         $categories = $this->ensureCategories();
         $venues = $this->ensureVenues();
         $artists = $this->ensureArtists();
+        $catalog = self::artistCatalog();
 
         $isDec15PrepWindow = now()->between('2026-12-14 00:00:00', '2026-12-15 23:59:59');
 
@@ -37,13 +38,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'late-night-chill-session-14-15',
                 'title' => 'Late Night Chill Session 2026',
                 'description' => "Đêm nhạc acoustic khép lại ngày hội âm nhạc.\nCổng đặt vé trực tuyến đã đóng 24 giờ trước giờ diễn.",
-                'poster_image' => 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['vu']['concert_poster'],
                 'event_date' => $isDec15PrepWindow ? now()->setDate(2026, 12, 15)->setTime(7, 30, 0) : now()->addHours(10),
                 'event_type' => 'standing',
                 'status' => 'approved',
                 'category_id' => $categories['indie-acoustic']->id,
                 'venue_id' => $venues['nha-hat-lon']->id,
-                'artist_id' => $artists['chillies']->id,
+                'artist_id' => $artists['vu']->id,
                 'tiers' => [
                     ['name' => 'Acoustic Zone', 'price' => 450000, 'total' => 100, 'remaining' => 100],
                 ],
@@ -55,7 +56,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'countdown-warm-up-edm-night-2026',
                 'title' => 'Countdown Warm-Up EDM Night 2026',
                 'description' => "Đêm nhạc điện tử mở màn mùa lễ hội với hệ thống âm thanh ánh sáng chuẩn quốc tế.\nSự kiện diễn ra lúc 22:30 ngày 15/12 nên suốt ngày 15/12 cổng đặt vé trực tuyến đã tự động đóng trước 24h.",
-                'poster_image' => 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['2pillz']['concert_poster'],
                 'event_date' => $isDec15PrepWindow ? now()->setDate(2026, 12, 15)->setTime(22, 30, 0) : now()->addHours(14),
                 'event_type' => 'standing',
                 'status' => 'approved',
@@ -74,7 +75,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'dem-nhac-thinh-phong-hoa-mi-toc-nau-acoustic',
                 'title' => 'Đêm Nhạc Thính Phòng: Họa Mi Tóc Nâu Acoustic',
                 'description' => "Đêm nhạc ấm cúng tại Nhà Hát Lớn với dàn nhạc giao hưởng.\nDiễn ra sáng 16/12 nên trong ngày 15/12 đã bước vào khung đóng cổng bán vé online trước 24h.",
-                'poster_image' => 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['my-tam']['concert_poster'],
                 'event_date' => $isDec15PrepWindow ? now()->setDate(2026, 12, 16)->setTime(7, 30, 0) : now()->addHours(18),
                 'event_type' => 'seated',
                 'status' => 'approved',
@@ -94,7 +95,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'my-tam-tri-am-encore-sap-dong-cong',
                 'title' => 'Mỹ Tâm - Tri Âm Encore',
                 'description' => "Đêm diễn Tri Âm đặc biệt tri ân khán giả thủ đô.\nLưu ý: Hệ thống sẽ tự động đóng cổng đặt vé trong ít giờ tới (24h trước giờ diễn). Nhanh tay chọn những ghế đẹp cuối cùng!",
-                'poster_image' => 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['my-tam']['concert_poster'],
                 'event_date' => $isDec15PrepWindow ? now()->setDate(2026, 12, 16)->setTime(20, 0, 0) : now()->addHours(30),
                 'event_type' => 'seated',
                 'status' => 'approved',
@@ -115,7 +116,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'tlinh-ai-live-experience-sap-dong-cong',
                 'title' => 'tlinh: Ái Live Experience',
                 'description' => "Sân khấu 360 độ đầy mê hoặc cùng những bản hit triệu view.\nCổng bán vé sắp đóng trước giờ G 24 tiếng và chỉ còn số lượng vé đứng giới hạn!",
-                'poster_image' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['tlinh']['concert_poster'],
                 'event_date' => $isDec15PrepWindow ? now()->setDate(2026, 12, 17)->setTime(7, 30, 0) : now()->addHours(38),
                 'event_type' => 'standing',
                 'status' => 'approved',
@@ -134,7 +135,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'chillies-tren-nhung-dam-may-concert-tour',
                 'title' => 'Chillies: Trên Những Đám Mây Concert Tour',
                 'description' => "Hòa mình vào không gian Pop-Rock và Indie bồng bềnh cùng Chillies Band.\nKhán giả có thể chọn chính xác vị trí ghế ngồi theo khu và dãy ngay trong modal đặt vé.",
-                'poster_image' => 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['chillies']['concert_poster'],
                 'event_date' => now()->addDays(6)->setTime(19, 30),
                 'event_type' => 'seated',
                 'status' => 'approved',
@@ -155,13 +156,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'danang-sunset-indie-fest-2026',
                 'title' => 'Danang Sunset Indie Fest 2026',
                 'description' => "Đại tiệc âm nhạc bên bờ sông Hàn quy tụ các ban nhạc Indie và ca sĩ trẻ được yêu thích nhất.\nThoải mái chọn hạng vé đứng từ Early Bird đến VIP Lounge.",
-                'poster_image' => 'https://images.unsplash.com/photo-1429962714451-bb934ecdc4ec?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['phuong-my-chi']['concert_poster'],
                 'event_date' => now()->addDays(11)->setTime(17, 30),
                 'event_type' => 'standing',
                 'status' => 'approved',
                 'category_id' => $categories['indie-acoustic']->id,
                 'venue_id' => $venues['tien-son']->id,
-                'artist_id' => $artists['chillies']->id,
+                'artist_id' => $artists['phuong-my-chi']->id,
                 'tiers' => [
                     ['name' => 'Early Bird GA', 'price' => 450000, 'total' => 120, 'remaining' => 120],
                     ['name' => 'GA Standard', 'price' => 650000, 'total' => 250, 'remaining' => 250],
@@ -174,7 +175,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'son-tung-mtp-sky-symphony-gala',
                 'title' => 'Sơn Tùng M-TP - Sky Symphony Gala',
                 'description' => 'Sự kết hợp độc đáo giữa những bản hit V-Pop đình đám và phong cách phối khí giao hưởng hoành tráng tại SVĐ Mỹ Đình.',
-                'poster_image' => 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['son-tung']['concert_poster'],
                 'event_date' => now()->addDays(16)->setTime(20, 00),
                 'event_type' => 'seated',
                 'status' => 'approved',
@@ -196,13 +197,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'rap-viet-all-star-reunion-sold-out',
                 'title' => 'Rap Việt All-Star Reunion 2026',
                 'description' => "Đêm hội ngộ bùng nổ của các rapper hàng đầu.\nToàn bộ các hạng vé đã được khán giả đặt hết 100% chỉ sau 15 phút mở bán.",
-                'poster_image' => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['binz']['concert_poster'],
                 'event_date' => now()->addDays(21)->setTime(19, 30),
                 'event_type' => 'standing',
                 'status' => 'approved',
                 'category_id' => $categories['rap-hip-hop']->id,
                 'venue_id' => $venues['phu-tho']->id,
-                'artist_id' => $artists['den-vau']->id,
+                'artist_id' => $artists['binz']->id,
                 'tiers' => [
                     ['name' => 'Fanzone Hip-Hop', 'price' => 950000, 'total' => 40, 'remaining' => 40],
                     ['name' => 'GA Standing', 'price' => 600000, 'total' => 80, 'remaining' => 80],
@@ -215,7 +216,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'soobin-all-rounder-arena-tour-2027',
                 'title' => 'SOOBIN: All-Rounder Arena Tour 2027',
                 'description' => "Tour diễn quy mô Arena mở màn năm mới 2027 của SOOBIN.\nThời gian mở bán còn rất dài với đầy đủ 3 phân khu ghế ngồi Diamond, Platinum và Gold.",
-                'poster_image' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['soobin']['concert_poster'],
                 'event_date' => now()->addDays(55)->setTime(19, 30),
                 'event_type' => 'seated',
                 'status' => 'approved',
@@ -237,7 +238,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'ravolution-electronic-odyssey-2027',
                 'title' => 'Ravolution Electronic Odyssey 2027',
                 'description' => "Lễ hội EDM ngoài trời lớn nhất đầu năm 2027 tại Vạn Phúc City.\nMở bán sớm giai đoạn Early Bird với nhiều ưu đãi hấp dẫn.",
-                'poster_image' => 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['2pillz']['concert_poster'],
                 'event_date' => now()->addDays(95)->setTime(18, 00),
                 'event_type' => 'standing',
                 'status' => 'approved',
@@ -257,7 +258,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'den-vau-dong-am-summer-camp-2027',
                 'title' => 'Đen Vâu - Đồng Âm Summer Camp 2027',
                 'description' => "Đêm nhạc mùa hè giữa không gian mở kết nối hàng nghìn Đồng Âm.\nCổng bán vé mở dài hạn cho đến trước giờ diễn 24 giờ.",
-                'poster_image' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['den-vau']['concert_poster'],
                 'event_date' => now()->addDays(135)->setTime(19, 00),
                 'event_type' => 'standing',
                 'status' => 'approved',
@@ -275,13 +276,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'acoustic-dem-dong-ha-noi-da-ket-thuc',
                 'title' => 'Acoustic Đêm Đông Hà Nội',
                 'description' => "Đêm nhạc mùa đông đầy cảm xúc đã diễn ra thành công rực rỡ.\nTự động ẩn khỏi danh sách đang mở bán trên trang chủ và hiển thị trạng thái Đã kết thúc.",
-                'poster_image' => 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['ha-anh-tuan']['concert_poster'],
                 'event_date' => now()->subDays(6)->setTime(20, 00),
                 'event_type' => 'seated',
                 'status' => 'approved',
                 'category_id' => $categories['indie-acoustic']->id,
                 'venue_id' => $venues['nha-hat-lon']->id,
-                'artist_id' => $artists['chillies']->id,
+                'artist_id' => $artists['ha-anh-tuan']->id,
                 'zones' => [
                     ['name' => 'Khu VIP Ấm Áp', 'zone_code' => 'W', 'price' => 1200000, 'rows' => 2, 'seats_per_row' => 8, 'booked_count' => 16],
                 ],
@@ -293,7 +294,7 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'buc-tuong-30-nam-rock-viet-cho-duyet',
                 'title' => 'Bức Tường: 30 Năm Rock Việt',
                 'description' => "Đêm nhạc kỷ niệm hành trình 30 năm rực lửa của ban nhạc Rock huyền thoại Bức Tường.\nSự kiện đang ở trạng thái chờ Quản trị viên phê duyệt để lên sóng.",
-                'poster_image' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['buc-tuong']['concert_poster'],
                 'event_date' => now()->addDays(35)->setTime(19, 00),
                 'event_type' => 'seated',
                 'status' => 'pending',
@@ -313,13 +314,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'underground-cypher-night-2027-cho-duyet',
                 'title' => 'Underground Cypher Night 2027',
                 'description' => "Sân chơi Hip-Hop kết nối cộng đồng Beatbox, Freestyle và DJ trẻ tại TP.HCM.\nĐang chờ Admin kiểm duyệt nội dung trước khi mở bán.",
-                'poster_image' => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['binz']['concert_poster'],
                 'event_date' => now()->addDays(24)->setTime(20, 30),
                 'event_type' => 'standing',
                 'status' => 'pending',
                 'category_id' => $categories['rap-hip-hop']->id,
                 'venue_id' => $venues['phu-tho']->id,
-                'artist_id' => $artists['tlinh']->id,
+                'artist_id' => $artists['binz']->id,
                 'tiers' => [
                     ['name' => 'Cypher Pass', 'price' => 350000, 'total' => 250, 'remaining' => 250],
                 ],
@@ -331,14 +332,14 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'midnight-rooftop-party-rejected',
                 'title' => 'Midnight Rooftop Party 2027',
                 'description' => 'Sự kiện âm nhạc ngoài trời phiên bản giới hạn.',
-                'poster_image' => 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['dong-nhi']['concert_poster'],
                 'event_date' => now()->addDays(29)->setTime(21, 00),
                 'event_type' => 'standing',
                 'status' => 'rejected',
                 'admin_rejection_reason' => 'Vui lòng cập nhật ảnh poster độ phân giải cao hơn và bổ sung đầy đủ mô tả lịch trình nghệ sĩ.',
                 'category_id' => $categories['edm-festival']->id,
                 'venue_id' => $venues['van-phuc']->id,
-                'artist_id' => $artists['2pillz']->id,
+                'artist_id' => $artists['dong-nhi']->id,
                 'tiers' => [
                     ['name' => 'Standard Rooftop', 'price' => 450000, 'total' => 100, 'remaining' => 100],
                 ],
@@ -350,13 +351,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'neon-wave-festival-cancelled',
                 'title' => 'Neon Wave Festival',
                 'description' => 'Sự kiện bị hủy do điều kiện thời tiết và đã được hệ thống hoàn tiền 100% về ví khách hàng.',
-                'poster_image' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['noo-phuoc-thinh']['concert_poster'],
                 'event_date' => now()->addDays(19)->setTime(19, 30),
                 'event_type' => 'standing',
                 'status' => 'cancelled',
                 'category_id' => $categories['edm-festival']->id,
                 'venue_id' => $venues['van-phuc']->id,
-                'artist_id' => $artists['2pillz']->id,
+                'artist_id' => $artists['noo-phuoc-thinh']->id,
                 'tiers' => [
                     ['name' => 'Wave Pass', 'price' => 700000, 'total' => 150, 'remaining' => 150],
                 ],
@@ -368,13 +369,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'ha-noi-symphony-night-2027',
                 'title' => 'Hà Nội Symphony Night 2027',
                 'description' => "Đêm nhạc giao hưởng đương đại kết hợp ánh sáng nghệ thuật tại Nhà Hát Lớn.\nSự kiện đang mở bán rộng rãi và còn đầy đủ 100% vị trí ghế đẹp.",
-                'poster_image' => 'https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['ha-anh-tuan']['concert_poster'],
                 'event_date' => now()->addDays(18)->setTime(20, 00),
                 'event_type' => 'seated',
                 'status' => 'approved',
                 'category_id' => $categories['pop-music']->id,
                 'venue_id' => $venues['nha-hat-lon']->id,
-                'artist_id' => $artists['my-tam']->id,
+                'artist_id' => $artists['ha-anh-tuan']->id,
                 'zones' => [
                     ['name' => 'VIP Giao Hưởng', 'zone_code' => 'V', 'price' => 1900000, 'rows' => 2, 'seats_per_row' => 8],
                     ['name' => 'Khán Đài Standard', 'zone_code' => 'B', 'price' => 950000, 'rows' => 4, 'seats_per_row' => 10],
@@ -386,14 +387,14 @@ class DemoEventsSeeder extends Seeder
                 'organizer' => 'organizer4',
                 'slug' => 'saigon-indie-unplugged-2027',
                 'title' => 'Saigon Indie Acoustic Unplugged 2027',
-                'description' => "Không gian âm nhạc mộc mạc không kịch bản cùng Chillies.\nVừa lên kệ mở bán với hai phân khu ghế ngồi trung tâm.",
-                'poster_image' => 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=1200&q=80',
+                'description' => "Không gian âm nhạc mộc mạc không kịch bản cùng Vũ.\nVừa lên kệ mở bán với hai phân khu ghế ngồi trung tâm.",
+                'poster_image' => $catalog['vu']['concert_poster'],
                 'event_date' => now()->addDays(62)->setTime(19, 30),
                 'event_type' => 'seated',
                 'status' => 'approved',
                 'category_id' => $categories['indie-acoustic']->id,
                 'venue_id' => $venues['tthn']->id,
-                'artist_id' => $artists['chillies']->id,
+                'artist_id' => $artists['vu']->id,
                 'zones' => [
                     ['name' => 'Acoustic Front', 'zone_code' => 'A', 'price' => 1250000, 'rows' => 2, 'seats_per_row' => 8],
                     ['name' => 'Acoustic Balcony', 'zone_code' => 'B', 'price' => 750000, 'rows' => 4, 'seats_per_row' => 8],
@@ -406,13 +407,13 @@ class DemoEventsSeeder extends Seeder
                 'slug' => 'saigon-electro-midnight-2027',
                 'title' => 'Saigon Electro Midnight 2027',
                 'description' => 'Đêm nhạc điện tử chuẩn quốc tế vừa chính thức mở cổng bán vé Early Bird.',
-                'poster_image' => 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1200&q=80',
+                'poster_image' => $catalog['hoang-thuy-linh']['concert_poster'],
                 'event_date' => now()->addDays(65)->setTime(21, 00),
                 'event_type' => 'standing',
                 'status' => 'approved',
                 'category_id' => $categories['edm-festival']->id,
                 'venue_id' => $venues['van-phuc']->id,
-                'artist_id' => $artists['2pillz']->id,
+                'artist_id' => $artists['hoang-thuy-linh']->id,
                 'tiers' => [
                     ['name' => 'Early Bird GA', 'price' => 490000, 'total' => 100, 'remaining' => 100],
                     ['name' => 'VIP Stage Deck', 'price' => 990000, 'total' => 50, 'remaining' => 50],
@@ -426,12 +427,17 @@ class DemoEventsSeeder extends Seeder
 
             $existing = Event::where('slug', $spec['slug'])->first();
             if ($existing) {
-                $existing->update([
+                $existingUpdate = [
                     'organizer_id' => $owner->id,
+                    'artist_id' => $spec['artist_id'],
                     'title' => $spec['title'],
                     'event_date' => $spec['event_date'],
                     'description' => $spec['description'],
-                ]);
+                ];
+                if (empty($existing->poster_image) || str_starts_with($existing->poster_image, 'http') || str_starts_with($existing->poster_image, 'images/')) {
+                    $existingUpdate['poster_image'] = $spec['poster_image'];
+                }
+                $existing->update($existingUpdate);
 
                 if ($spec['event_type'] === 'seated') {
                     foreach ($spec['zones'] as $zone) {
@@ -504,20 +510,27 @@ class DemoEventsSeeder extends Seeder
             }
         }
 
-        // Seed sample active discount coupons matching event owners & global TEST code
+        // Seed sample active discount coupons matching event owners & global TEST..TEST10 showcase codes
         $admin = $this->ensureAdmin();
         $chilliesEvent = $createdEventsBySlug['chillies-tren-nhung-dam-may-concert-tour'] ?? null;
 
-        Discount::updateOrCreate(
-            ['code' => 'TEST'],
-            [
-                'organizer_id' => $admin->id,
-                'event_id' => null,
-                'discount_percent' => 20,
-                'discount_type' => 'sponsor',
-                'is_active' => true,
-            ]
+        $globalTestCodes = array_merge(
+            ['TEST'],
+            array_map(static fn (int $i): string => "TEST{$i}", range(2, 10))
         );
+
+        foreach ($globalTestCodes as $globalCode) {
+            Discount::updateOrCreate(
+                ['code' => $globalCode],
+                [
+                    'organizer_id' => $admin->id,
+                    'event_id' => null,
+                    'discount_percent' => 20,
+                    'discount_type' => 'sponsor',
+                    'is_active' => true,
+                ]
+            );
+        }
 
         Discount::firstOrCreate(
             ['code' => 'MEGATIX20'],
@@ -982,25 +995,171 @@ class DemoEventsSeeder extends Seeder
         return $result;
     }
 
+    /**
+     * Catalog of all 15 artists and their matching portrait & concert poster (*cc) assets.
+     *
+     * @return array<string, array{name: string, bio: string, image: string, concert_poster: string}>
+     */
+    public static function artistCatalog(): array
+    {
+        return [
+            'son-tung' => [
+                'name' => 'Sơn Tùng M-TP',
+                'bio' => 'Nghệ sĩ biểu diễn hàng đầu V-Pop với hàng loạt kỷ lục âm nhạc quốc tế.',
+                'image' => 'artists/sontung.png',
+                'concert_poster' => 'events/posters/sontungcc.png',
+            ],
+            'den-vau' => [
+                'name' => 'Đen Vâu',
+                'bio' => 'Rapper mộc mạc mang đến những bản rap truyền cảm hứng và triết lý sống.',
+                'image' => 'artists/denvau.png',
+                'concert_poster' => 'events/posters/denvaucc.png',
+            ],
+            'soobin' => [
+                'name' => 'SOOBIN',
+                'bio' => 'Hoàng tử R&B với chất giọng lôi cuốn và khả năng trình diễn sân khấu đỉnh cao.',
+                'image' => 'artists/soobin.png',
+                'concert_poster' => 'events/posters/soobincc.png',
+            ],
+            'my-tam' => [
+                'name' => 'Mỹ Tâm',
+                'bio' => 'Giọng ca biểu tượng của V-Pop với những đêm nhạc Tri Âm đầy cảm xúc.',
+                'image' => 'artists/mytam.webp',
+                'concert_poster' => 'events/posters/mytamcc.png',
+            ],
+            'chillies' => [
+                'name' => 'Chillies',
+                'bio' => 'Ban nhạc Pop-Rock / Indie sở hữu loạt bản hit đình đám của thế hệ trẻ.',
+                'image' => 'artists/chillies.png',
+                'concert_poster' => 'events/posters/chilliescc.png',
+            ],
+            'tlinh' => [
+                'name' => 'tlinh',
+                'bio' => 'Nữ rapper & nghệ sĩ trẻ nổi bật với phong cách âm nhạc hiện đại, cá tính.',
+                'image' => 'artists/tlinh.png',
+                'concert_poster' => 'events/posters/tlinhcc.png',
+            ],
+            '2pillz' => [
+                'name' => '2Pillz & Wokeup',
+                'bio' => 'Bộ đôi Producer & DJ đứng sau hàng loạt sân khấu EDM / Rap cháy nhất Việt Nam.',
+                'image' => 'artists/2pillz-wokeup.png',
+                'concert_poster' => 'events/posters/2pillz-wokeupcc.png',
+            ],
+            'buc-tuong' => [
+                'name' => 'Bức Tường',
+                'bio' => 'Ban nhạc Rock tượng đài của âm nhạc Việt Nam với hơn 3 thập kỷ cống hiến.',
+                'image' => 'artists/buctuong.png',
+                'concert_poster' => 'events/posters/buctuongcc.png',
+            ],
+            'binz' => [
+                'name' => 'Binz',
+                'bio' => 'Nam rapper phong cách lãng tử với loạt bản hit Rap / Hip-Hop dẫn đầu xu hướng.',
+                'image' => 'artists/binz.png',
+                'concert_poster' => 'events/posters/binzcc.png',
+            ],
+            'dong-nhi' => [
+                'name' => 'Đông Nhi',
+                'bio' => 'Nữ ca sĩ V-Pop hàng đầu với khả năng trình diễn bùng nổ và vũ đạo chuyên nghiệp.',
+                'image' => 'artists/dongnhi.png',
+                'concert_poster' => 'events/posters/dongnhicc.png',
+            ],
+            'ha-anh-tuan' => [
+                'name' => 'Hà Anh Tuấn',
+                'bio' => 'Giọng ca trữ tình sâu lắng gắn liền với những đêm nhạc giao hưởng và acoustic sang trọng.',
+                'image' => 'artists/haanhtuan.png',
+                'concert_poster' => 'events/posters/haanhtuancc.png',
+            ],
+            'hoang-thuy-linh' => [
+                'name' => 'Hoàng Thùy Linh',
+                'bio' => 'Nghệ sĩ tiên phong kết hợp âm hưởng dân gian đương đại cùng nhạc điện tử sôi động.',
+                'image' => 'artists/hoangthuylinh.png',
+                'concert_poster' => 'events/posters/hoangthuylinhcc.png',
+            ],
+            'noo-phuoc-thinh' => [
+                'name' => 'Noo Phước Thịnh',
+                'bio' => 'Nam ca sĩ sở hữu giọng hát nội lực và loạt sân khấu đại nhạc hội hoành tráng.',
+                'image' => 'artists/noophuocthinh.png',
+                'concert_poster' => 'events/posters/noophuocthinhcc.png',
+            ],
+            'phuong-my-chi' => [
+                'name' => 'Phương Mỹ Chi',
+                'bio' => 'Giọng ca trẻ tài năng thổi làn gió mới kết hợp dân ca và âm nhạc hiện đại.',
+                'image' => 'artists/phuongmychi.png',
+                'concert_poster' => 'events/posters/phuongmychicc.png',
+            ],
+            'vu' => [
+                'name' => 'Vũ.',
+                'bio' => 'Hoàng tử Indie Việt với những giai điệu tự sự giàu cảm xúc và đêm nhạc mộc mạc.',
+                'image' => 'artists/vu.png',
+                'concert_poster' => 'events/posters/vucc.png',
+            ],
+        ];
+    }
+
+    /**
+     * All preset concert poster paths stored in public storage so edits don't delete shared files.
+     *
+     * @return array<int, string>
+     */
+    public static function presetConcertPosters(): array
+    {
+        return array_values(array_column(self::artistCatalog(), 'concert_poster'));
+    }
+
+    /**
+     * Canonical mapping from seeded concert slugs to artist keys so every concert poster matches its artist.
+     *
+     * @return array<string, string>
+     */
+    public static function eventArtistMapping(): array
+    {
+        return [
+            'anh-trai-say-hi-live-concert-2026' => 'noo-phuoc-thinh',
+            'show-cua-den-live-in-saigon-2026' => 'den-vau',
+            'sky-tour-ky-niem-10-nam-am-nhac' => 'son-tung',
+            'ravolution-music-festival-sap-bat-dau' => 'dong-nhi',
+            'late-night-chill-session-14-15' => 'vu',
+            'countdown-warm-up-edm-night-2026' => '2pillz',
+            'dem-nhac-thinh-phong-hoa-mi-toc-nau-acoustic' => 'my-tam',
+            'my-tam-tri-am-encore-sap-dong-cong' => 'my-tam',
+            'tlinh-ai-live-experience-sap-dong-cong' => 'tlinh',
+            'chillies-tren-nhung-dam-may-concert-tour' => 'chillies',
+            'danang-sunset-indie-fest-2026' => 'phuong-my-chi',
+            'son-tung-mtp-sky-symphony-gala' => 'son-tung',
+            'rap-viet-all-star-reunion-sold-out' => 'binz',
+            'soobin-all-rounder-arena-tour-2027' => 'soobin',
+            'ravolution-electronic-odyssey-2027' => '2pillz',
+            'den-vau-dong-am-summer-camp-2027' => 'den-vau',
+            'acoustic-dem-dong-ha-noi-da-ket-thuc' => 'ha-anh-tuan',
+            'buc-tuong-30-nam-rock-viet-cho-duyet' => 'buc-tuong',
+            'underground-cypher-night-2027-cho-duyet' => 'binz',
+            'midnight-rooftop-party-rejected' => 'dong-nhi',
+            'neon-wave-festival-cancelled' => 'noo-phuoc-thinh',
+            'ha-noi-symphony-night-2027' => 'ha-anh-tuan',
+            'saigon-indie-unplugged-2027' => 'vu',
+            'saigon-electro-midnight-2027' => 'hoang-thuy-linh',
+        ];
+    }
+
     private function ensureArtists(): array
     {
-        $defs = [
-            'son-tung' => ['name' => 'Sơn Tùng M-TP', 'bio' => 'Nghệ sĩ biểu diễn hàng đầu V-Pop với hàng loạt kỷ lục âm nhạc quốc tế.', 'image' => 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=800&q=80'],
-            'den-vau' => ['name' => 'Đen Vâu', 'bio' => 'Rapper mộc mạc mang đến những bản rap truyền cảm hứng và triết lý sống.', 'image' => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80'],
-            'soobin' => ['name' => 'SOOBIN', 'bio' => 'Hoàng tử R&B với chất giọng lôi cuốn và khả năng trình diễn sân khấu đỉnh cao.', 'image' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80'],
-            'my-tam' => ['name' => 'Mỹ Tâm', 'bio' => 'Giọng ca biểu tượng của V-Pop với những đêm nhạc Tri Âm đầy cảm xúc.', 'image' => 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=800&q=80'],
-            'chillies' => ['name' => 'Chillies', 'bio' => 'Ban nhạc Pop-Rock / Indie sở hữu loạt bản hit đình đám của thế hệ trẻ.', 'image' => 'https://images.unsplash.com/photo-1506157786151-b8491531f063?auto=format&fit=crop&w=800&q=80'],
-            'tlinh' => ['name' => 'tlinh', 'bio' => 'Nữ rapper & nghệ sĩ trẻ nổi bật với phong cách âm nhạc hiện đại, cá tính.', 'image' => 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=800&q=80'],
-            '2pillz' => ['name' => '2Pillz & Wokeup', 'bio' => 'Bộ đôi Producer & DJ đứng sau hàng loạt sân khấu EDM / Rap cháy nhất Việt Nam.', 'image' => 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=800&q=80'],
-            'buc-tuong' => ['name' => 'Bức Tường', 'bio' => 'Ban nhạc Rock tượng đài của âm nhạc Việt Nam với hơn 3 thập kỷ cống hiến.', 'image' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=800&q=80'],
-        ];
+        $defs = self::artistCatalog();
 
         $result = [];
         foreach ($defs as $key => $info) {
-            $result[$key] = Artist::firstOrCreate(
+            $artist = Artist::withTrashed()->firstOrCreate(
                 ['name' => $info['name']],
                 ['bio' => $info['bio'], 'image' => $info['image']]
             );
+
+            if (empty($artist->image) || str_starts_with($artist->image, 'http') || str_starts_with($artist->image, 'images/')) {
+                $artist->update([
+                    'bio' => $info['bio'],
+                    'image' => $info['image'],
+                ]);
+            }
+
+            $result[$key] = $artist;
         }
 
         return $result;

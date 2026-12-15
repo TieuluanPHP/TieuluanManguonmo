@@ -121,7 +121,8 @@ Truy cập hệ thống tại: `http://127.0.0.1:8000` (hoặc cấu hình Virtu
 | **Ban tổ chức (Organizer)** | `organizer1` – `organizer5` | `password123` | `123456` | Tạo/sửa concert, quản lý mã giảm giá, doanh thu & rút tiền |
 | **Khách hàng (Customer)** | `customer1` – `customer6` | `password123` | `123456` | Có sẵn số dư ví; `customer2`–`6` đã có sẵn vé & đánh giá mẫu |
 
-*Xem chi tiết toàn bộ luồng demo từng vai trò tại [DEMO_FLOWS.md](DEMO_FLOWS.md).*
+* **Mã giảm giá mẫu toàn sàn (mọi khách hàng, mọi concert)**: `TEST`, `TEST2` – `TEST10` (giảm `20%`).
+* *Xem chi tiết toàn bộ luồng demo từng vai trò tại [DEMO_FLOWS.md](DEMO_FLOWS.md).*
 
 ---
 

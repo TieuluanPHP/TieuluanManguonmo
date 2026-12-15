@@ -22,7 +22,7 @@ class FaqController extends Controller
             ->get();
 
         $unreadReplyIds = $myMessages
-            ->filter(fn ($m) => filled($m->admin_reply) && $m->user_read_at === null)
+            ->filter(fn ($m) => $m->hasUnreadUpdateForUser())
             ->pluck('id');
 
         if ($unreadReplyIds->isNotEmpty()) {

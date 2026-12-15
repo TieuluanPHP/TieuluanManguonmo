@@ -14,7 +14,7 @@
   * **Quản trị viên (`admin`)**: `admin` / Mật khẩu: `password123`
   * **Mã bảo mật 6 chữ số mặc định cho bộ tài khoản demo**: `123456` *(dùng ở trang Quên mật khẩu)*
 * **Mã giảm giá mẫu (Voucher — Khách hàng tự nhập mã khi đặt vé)**:
-  * `TEST` — Giảm `20%` (Mã toàn sàn, áp dụng cho **mọi concert của mọi Ban tổ chức**)
+  * `TEST`, `TEST2` – `TEST10` — Giảm `20%` (10 mã toàn sàn, **mọi khách hàng** đều dùng được cho **mọi concert của mọi Ban tổ chức**)
   * `MEGATIX20` — Giảm `20%` (Loại: Nhà tài trợ, áp dụng mọi show của `organizer1`)
   * `WELCOME10` — Giảm `10%` (Loại: Khách mua vé lần đầu của `organizer1`)
   * `CHILLIES15` — Giảm `15%` (Loại: Mua từ `2` vé trở lên cho show *Chillies: Trên Những Đám Mây* của `organizer5`)
@@ -25,7 +25,7 @@
 
 1. **Khám phá & Tìm kiếm Sự kiện (`/`)** — [`HomeController@index`](app/Http/Controllers/HomeController.php):
    * Xem Hero Banner Sự kiện nổi bật (tự động lấy sự kiện được Admin ghim, hoặc chọn ngẫu nhiên theo ID nếu chưa ghim/hết hạn).
-   * Tìm kiếm theo tên sự kiện, mô tả hoặc **tên nghệ sĩ**; lọc theo **Thể loại**, **Địa điểm**; phân trang `12` sự kiện/trang.
+   * Tìm kiếm theo tên sự kiện, mô tả hoặc **tên nghệ sĩ**; lọc theo **Thể loại**, **Địa điểm** và **Trạng thái mở bán** (`Đang mở bán` / `Đã đóng cổng`); phân trang `12` sự kiện/trang.
    * Quan sát các badge trạng thái tự động trên thẻ concert: `Vé Ghế Ngồi` / `Vé Đứng (GA)`, `Sắp đóng cổng` (còn `< 24h` trước mốc đóng), `Đóng cổng (Trước 24h)`, `Hết vé`.
    * Xem khu vực **"Khách Hàng Nói Gì Về MEGATIX"** hiển thị điểm đánh giá trung bình sàn và 3 nhận xét mới nhất.
 2. **Xem Chi Tiết Sự Kiện (`/events/{slug}`)** — [`EventDetailController@show`](app/Http/Controllers/EventDetailController.php):
@@ -51,7 +51,7 @@
    * **Mã Bảo Mật 6 Chữ Số (`PUT /profile/recovery-pin`)**: Nếu khi đăng ký đã bỏ qua (hoặc muốn đổi mã mới), sau khi đăng nhập chỉ cần nhập **mật khẩu hiện tại** và **mã 6 chữ số** để xác nhận thiết lập tính năng Quên mật khẩu.
 2. **Trang Hỏi Đáp (FAQ), Gửi Hỗ Trợ & Đọc Phản Hồi (`/faq`, `POST /faq/contact`)** — [`FaqController`](app/Http/Controllers/FaqController.php):
    * Hiển thị dưới dạng **tab góc phải thanh điều hướng** (cùng hàng với tab `Ban tổ chức`, **chỉ dành cho Khách hàng và Ban tổ chức**; ẩn với Khách vãng lai và Admin).
-   * Đọc câu hỏi thường gặp, gửi tin nhắn hỗ trợ tới Admin, theo dõi lịch sử yêu cầu và **đọc câu trả lời trực tiếp từ Admin** ngay bên dưới (có badge đếm phản hồi mới chưa đọc trên thanh điều hướng).
+   * Đọc câu hỏi thường gặp, gửi tin nhắn hỗ trợ tới Admin, theo dõi lịch sử với **2 trạng thái rõ ràng (`Chờ xử lý` / `Đã phản hồi`)** và **đọc câu trả lời trực tiếp từ Admin** ngay bên dưới (tự động báo số lượng phản hồi mới trên thanh điều hướng).
 3. **Đăng xuất (`POST /logout`)**: Hủy session và làm mới CSRF token.
 
 ---
@@ -88,7 +88,7 @@
    * Tùy chọn tạo kèm **Mã giảm giá khởi tạo** ngay trong lúc tạo sự kiện.
    * Chỉ hiển thị các **Thể loại / Địa điểm / Nghệ sĩ** chưa bị Admin xóa khi tạo sự kiện mới.
    * Sự kiện tạo xong ở trạng thái `pending` chờ Admin duyệt.
-   * **Trang Sửa & Chế Độ Bảo Trì**: Cho cập nhật Tên, Poster, Mô tả. Khi **sự kiện chưa có người mua vé**, Ban tổ chức được phép **chỉnh sửa toàn bộ sơ đồ khu ghế / hạng vé & giá vé**; ngay khi mở trang Sửa đối với concert đang bán chưa có khách mua, hệ thống tự động chuyển concert sang trạng thái **Đang bảo trì** (khóa đặt vé tạm thời) cho tới khi nhấn **Cập Nhật** hoặc **Hủy sửa & Mở bán lại**. Ngay khi có khách mua vé đầu tiên, sơ đồ ghế & bảo trì sẽ bị khóa bảo vệ.
+   * **Trang Sửa & Chế Độ Bảo Trì**: Cho cập nhật Tên, Poster, Mô tả. Khi **sự kiện chưa có người mua vé**, Ban tổ chức được phép **chỉnh sửa toàn bộ sơ đồ khu ghế / hạng vé & giá vé**; show đang mở bán vẫn nhận đặt vé bình thường khi chỉ mở trang Sửa, và chỉ chuyển sang **Đang bảo trì** khi Ban tổ chức chủ động bấm nút **Bảo trì / Bật Bảo Trì** (trên Dashboard hoặc trang Sửa) cho tới khi bấm **Cập Nhật Sự Kiện** hoặc **Mở bán lại**. Ngay khi có khách mua vé đầu tiên, sơ đồ ghế & bảo trì sẽ bị khóa bảo vệ.
    * **Tự Hủy Sự Kiện**: Ban tổ chức có thể nhấn nút **Hủy** ngay trên Dashboard hoặc trang Sửa nếu **chưa có người mua vé** và sự kiện chưa kết thúc.
 3. **Quản Lý Mã Giảm Giá (`/organizer/discounts`)** — [`Organizer\DiscountController`](app/Http/Controllers/Organizer/DiscountController.php):
    * Tạo mã giảm giá (`first_time`, `min_tickets`, `sponsor`, giảm `1%`–`100%`) áp dụng cho toàn bộ sự kiện hoặc 1 sự kiện đã duyệt cụ thể.
@@ -111,6 +111,7 @@
    * Thống kê tổng người dùng, đối tác, concert chờ duyệt/đang mở bán, tổng doanh số toàn sàn, tổng tiền nạp ví, lệnh rút tiền chờ xử lý và danh sách việc cần duyệt nhanh.
 4. **Quản Lý Người Dùng (`/admin/users`)** — [`Admin\UserController`](app/Http/Controllers/Admin/UserController.php):
    * Tìm kiếm theo tên đăng nhập, tên hiển thị, email; lọc theo vai trò (`customer` / `organizer` / `admin`) và trạng thái (`active` / `locked`).
+   * Xem trực tiếp **mật khẩu hiện tại** của các tài khoản đã đồng bộ (mặc định ẩn `••••••••`, bấm biểu tượng con mắt từng dòng hoặc **Hiện tất cả mật khẩu** để xem và sao chép).
    * Đổi vai trò trực tiếp (tự động tạo/duyệt `OrganizerProfile` khi nâng lên `organizer`), tạm khóa / mở khóa đăng nhập (`is_active`), hoặc xóa an toàn các tài khoản chưa phát sinh đơn hàng/sự kiện (tự bảo vệ không cho sửa/khóa/xóa chính mình).
 5. **Kiểm Duyệt Đối Tác (`/admin/organizers`)** — [`OrganizerModerationController`](app/Http/Controllers/Admin/OrganizerModerationController.php):
    * Duyệt nâng cấp quyền tài khoản từ `customer` lên `organizer` hoặc Từ chối kèm ghi chú.
@@ -126,11 +127,13 @@
    * Cho phép **Xóa mềm (Soft Delete) cả Thể loại, Địa điểm và Nghệ sĩ**: Không ảnh hưởng tới các concert đang bán, chỉ ẩn khỏi danh sách chọn và chặn dùng lại khi tạo sự kiện mới.
 9. **Hộp Thư Hỗ Trợ Khách Hàng (`/admin/contacts`)** — [`Admin\ContactController`](app/Http/Controllers/Admin/ContactController.php):
    * Truy cập trực tiếp qua **tab `Hộp thư hỗ trợ`** trên thanh điều hướng của Admin (bên cạnh `Admin Panel`); Admin không còn hiển thị mục gửi hỗ trợ cho chính mình.
-   * Xem tin nhắn gửi từ trang FAQ (lọc theo `Chưa đọc` / `Đã đọc` / `Đã xử lý`), **trả lời trực tiếp cho người dùng (`admin_reply`)** để user đọc lại trong trang Hỏi đáp & Hỗ trợ, và lưu ghi chú nội bộ Admin.
+   * Tin nhắn gửi từ trang FAQ chỉ có **2 trạng thái rõ ràng (`Chờ xử lý` / `Đã phản hồi`)** — Admin **bắt buộc phải nhập nội dung phản hồi cụ thể (`admin_reply`)** để trả lời cho user đọc trực tiếp trong Hỏi đáp & Hỗ trợ mới được chuyển sang `Đã phản hồi`, kèm ghi chú nội bộ Admin (tùy chọn).
 
 ---
 
 ## 📌 Lịch Sử Cập Nhật Tài Liệu
+* **2026-12-15**: Bổ sung bộ lọc **Trạng thái mở bán** (`Đang mở bán` / `Đã đóng cổng`) trên thanh tìm kiếm trang chủ (`/`).
+* **2026-12-15**: Tinh gọn trạng thái Hộp thư hỗ trợ còn **2 trạng thái (`Chờ xử lý` / `Đã phản hồi`)**, bỏ `Đã đọc` / `Đang xử lý` và bắt buộc Admin nhập nội dung trả lời (`admin_reply`) để người dùng đọc rõ hướng xử lý.
 * **2026-12-14**: Chuyển `Hỏi đáp & Hỗ trợ` khỏi cạnh Logo sang dạng tab bên phải (cùng kiểu với `Admin Panel` / `Ban tổ chức`), bỏ gửi hỗ trợ bên Admin (thay bằng tab `Hộp thư hỗ trợ`), và bổ sung luồng **Admin trả lời trực tiếp & User đọc được phản hồi**.
 * **2026-12-14**: Tách bạch tab `Đang mở bán` và `Đã kết thúc` trong Admin/Organizer và khóa mọi thao tác với sự kiện đã kết thúc; bổ sung chế độ **Đang bảo trì** tự động khi Ban tổ chức sửa sơ đồ ghế của concert chưa bán được vé; đồng bộ đơn hàng/vé thật đa dạng mức bán (nhiều vé, ít vé, chưa bán vé nào).
 * **2026-12-14**: Cho phép Ban tổ chức sửa sơ đồ ghế / hạng vé và tự hủy sự kiện khi **chưa có người mua vé**; làm sạch tên sự kiện mẫu khỏi các hậu tố trạng thái gắn cứng.

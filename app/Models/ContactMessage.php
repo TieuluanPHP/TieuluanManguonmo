@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -44,16 +45,21 @@ class ContactMessage extends Model
 
     public function isUnread(): bool
     {
-        return $this->status === 'unread';
-    }
-
-    public function isRead(): bool
-    {
-        return $this->status === 'read';
+        return $this->status !== 'responded';
     }
 
     public function isResponded(): bool
     {
         return $this->status === 'responded';
+    }
+
+    public function hasUnreadUpdateForUser(): bool
+    {
+        return filled($this->admin_reply) && $this->user_read_at === null;
+    }
+
+    public function scopeUnreadForUserUpdates(Builder $query): Builder
+    {
+        return $query->whereNotNull('admin_reply')->whereNull('user_read_at');
     }
 }

@@ -189,4 +189,85 @@ class EventStatusesAndSearchTest extends TestCase
         $homeResponse->assertSee('Trần Phương Linh');
         $homeResponse->assertSee('Lê Hoàng Nam');
     }
+
+    public function test_homepage_can_filter_by_open_and_closed_booking_status(): void
+    {
+        $openEvent = Event::create([
+            'organizer_id' => $this->organizer->id,
+            'category_id' => $this->category->id,
+            'venue_id' => $this->venue->id,
+            'artist_id' => $this->artist->id,
+            'title' => 'Show Đang Mở Bán Lọc Test',
+            'slug' => 'show-dang-mo-ban-loc-test',
+            'event_date' => now()->addDays(5),
+            'event_type' => 'standing',
+            'status' => 'approved',
+        ]);
+
+        $maintenanceEvent = Event::create([
+            'organizer_id' => $this->organizer->id,
+            'category_id' => $this->category->id,
+            'venue_id' => $this->venue->id,
+            'artist_id' => $this->artist->id,
+            'title' => 'Show Đang Bảo Trì Lọc Test',
+            'slug' => 'show-dang-bao-tri-loc-test',
+            'event_date' => now()->addDays(6),
+            'event_type' => 'seated',
+            'status' => 'approved',
+            'is_under_maintenance' => true,
+        ]);
+
+        $closedEvent = Event::create([
+            'organizer_id' => $this->organizer->id,
+            'category_id' => $this->category->id,
+            'venue_id' => $this->venue->id,
+            'artist_id' => $this->artist->id,
+            'title' => 'Show Đã Đóng Cổng Lọc Test',
+            'slug' => 'show-da-dong-cong-loc-test',
+            'event_date' => now()->addHours(12),
+            'event_type' => 'standing',
+            'status' => 'approved',
+        ]);
+
+        $endedEvent = Event::create([
+            'organizer_id' => $this->organizer->id,
+            'category_id' => $this->category->id,
+            'venue_id' => $this->venue->id,
+            'artist_id' => $this->artist->id,
+            'title' => 'Show Đã Kết Thúc Lọc Test',
+            'slug' => 'show-da-ket-thuc-loc-test',
+            'event_date' => now()->subDays(2),
+            'event_type' => 'standing',
+            'status' => 'approved',
+        ]);
+
+        // Unfiltered shows upcoming open, maintenance, and 24h-closed events, excluding ended
+        $allResponse = $this->get(route('home'));
+        $allResponse->assertStatus(200)
+            ->assertSee('name="sale_status"', false)
+            ->assertSee('Đang mở bán')
+            ->assertSee('Đã đóng cổng')
+            ->assertSee('Danh Sách Sự Kiện Sắp Diễn Ra');
+        $allIds = $allResponse->viewData('events')->pluck('id')->all();
+        $this->assertContains($openEvent->id, $allIds);
+        $this->assertContains($maintenanceEvent->id, $allIds);
+        $this->assertContains($closedEvent->id, $allIds);
+        $this->assertNotContains($endedEvent->id, $allIds);
+
+        // Filter: Đang mở bán (open)
+        $openResponse = $this->get(route('home', ['sale_status' => 'open']));
+        $openResponse->assertStatus(200)
+            ->assertSee('Danh Sách Sự Kiện Đang Mở Bán')
+            ->assertSee($openEvent->title);
+        $openIds = $openResponse->viewData('events')->pluck('id')->all();
+        $this->assertEquals([$openEvent->id], $openIds);
+
+        // Filter: Đã đóng cổng (closed)
+        $closedResponse = $this->get(route('home', ['sale_status' => 'closed']));
+        $closedResponse->assertStatus(200)
+            ->assertSee('Danh Sách Sự Kiện Đã Đóng Cổng')
+            ->assertSee($closedEvent->title);
+        $closedIds = $closedResponse->viewData('events')->pluck('id')->all();
+        $this->assertEquals([$closedEvent->id], $closedIds);
+    }
 }

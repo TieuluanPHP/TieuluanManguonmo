@@ -32,11 +32,19 @@
             <i class="fa-solid {{ $event->isUnderMaintenance() ? 'fa-screwdriver-wrench text-amber-400' : 'fa-pen-ruler text-emerald-400' }} text-xl shrink-0"></i>
             <div>
                 @if($event->isUnderMaintenance())
-                    <p class="font-bold text-sm text-amber-200">ĐANG BẢO TRÌ SƠ ĐỒ GHẾ — TẠM NGƯNG ĐẶT VÉ</p>
-                    <p>Hệ thống đang hiển thị trạng thái "Đang bảo trì" với khách hàng trong lúc bạn chỉnh sửa. Khi bấm <strong>Cập Nhật Sự Kiện</strong> hoặc <strong>Hủy sửa &amp; Mở bán lại</strong>, concert sẽ mở bán bình thường.</p>
+                    <p class="font-bold text-sm text-amber-200">
+                        ĐANG BẢO TRÌ {{ $event->isSeated() ? 'SƠ ĐỒ GHẾ' : 'HẠNG VÉ' }} — TẠM NGƯNG ĐẶT VÉ
+                    </p>
+                    <p>Hệ thống đang tạm ngưng đặt vé với khách hàng trong thời gian bảo trì. Khi bấm <strong>Cập Nhật Sự Kiện</strong> hoặc <strong>Mở bán lại</strong>, concert sẽ mở bán bình thường.</p>
                 @else
                     <p class="font-bold text-sm text-emerald-200">Sự kiện chưa có người mua vé — Cho phép sửa sơ đồ &amp; hủy sự kiện</p>
-                    <p>Bạn có thể tùy chỉnh lại các khu ghế ngồi / hạng vé và giá vé bên dưới hoặc hủy sự kiện nếu cần trước khi có giao dịch đầu tiên.</p>
+                    <p>
+                        @if($event->isApproved())
+                            Sự kiện vẫn đang mở bán bình thường. Bạn có thể chỉnh sửa trực tiếp bên dưới, hoặc bấm <strong>Bật Bảo Trì</strong> nếu muốn tạm khóa đặt vé trong lúc cập nhật.
+                        @else
+                            Bạn có thể tùy chỉnh lại các khu ghế ngồi / hạng vé và giá vé bên dưới hoặc hủy sự kiện nếu cần trước khi có giao dịch đầu tiên.
+                        @endif
+                    </p>
                 @endif
             </div>
         </div>
@@ -353,10 +361,16 @@
                 <a href="{{ route('organizer.dashboard') }}" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">
                     Quay lại
                 </a>
-                @if($canEditLayout && $event->isUnderMaintenance())
-                    <button type="submit" form="reopenMaintenanceForm" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">
-                        <i class="fa-solid fa-play mr-1.5"></i> Hủy sửa &amp; Mở bán lại
-                    </button>
+                @if($canEditLayout && $event->isApproved())
+                    @if($event->isUnderMaintenance())
+                        <button type="submit" form="toggleMaintenanceForm" class="px-5 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold">
+                            <i class="fa-solid fa-play mr-1.5"></i> Mở bán lại
+                        </button>
+                    @else
+                        <button type="submit" form="toggleMaintenanceForm" class="px-5 py-3 rounded-xl bg-amber-950/80 border border-amber-500/50 hover:bg-amber-900/80 text-amber-200 text-xs font-bold">
+                            <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i> Bật Bảo Trì
+                        </button>
+                    @endif
                 @endif
                 <button type="submit" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30">
                     <i class="fa-solid fa-floppy-disk mr-1.5"></i> Cập Nhật Sự Kiện
@@ -365,10 +379,10 @@
         </div>
     </form>
 
-    @if($canEditLayout && $event->isUnderMaintenance())
-        <form id="reopenMaintenanceForm" action="{{ route('organizer.events.maintenance', $event->id) }}" method="POST" class="hidden">
+    @if($canEditLayout && $event->isApproved())
+        <form id="toggleMaintenanceForm" action="{{ route('organizer.events.maintenance', $event->id) }}" method="POST" class="hidden">
             @csrf
-            <input type="hidden" name="enabled" value="0">
+            <input type="hidden" name="enabled" value="{{ $event->isUnderMaintenance() ? 0 : 1 }}">
         </form>
     @endif
 

@@ -98,7 +98,7 @@
 <!-- Search & Filters Section -->
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
     <div class="bg-slate-900/80 backdrop-blur-md rounded-3xl p-6 border border-slate-800 shadow-xl mb-12">
-        <form action="{{ route('home') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <form action="{{ route('home') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             
             <!-- Search Keyword -->
             <div>
@@ -143,12 +143,24 @@
                 </select>
             </div>
 
+            <!-- Sale Status Filter -->
+            <div>
+                <label for="sale_status" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                    Trạng thái mở bán
+                </label>
+                <select id="sale_status" name="sale_status" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-500">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="open" {{ $saleStatus === 'open' ? 'selected' : '' }}>Đang mở bán</option>
+                    <option value="closed" {{ $saleStatus === 'closed' ? 'selected' : '' }}>Đã đóng cổng</option>
+                </select>
+            </div>
+
             <!-- Submit Filter -->
-            <div class="flex items-end space-x-2">
+            <div class="sm:col-span-2 lg:col-span-1 flex items-end space-x-2">
                 <button type="submit" class="flex-1 py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-fuchsia-600 to-indigo-600 hover:from-fuchsia-500 hover:to-indigo-500 shadow-lg shadow-fuchsia-600/20 transition-all">
                     <i class="fa-solid fa-filter mr-1.5"></i> Lọc Sự Kiện
                 </button>
-                @if(request()->hasAny(['search', 'category', 'venue', 'artist']))
+                @if(request()->hasAny(['search', 'category', 'venue', 'artist', 'sale_status']))
                     <a href="{{ route('home') }}" class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold" title="Xóa bộ lọc">
                         <i class="fa-solid fa-rotate-left"></i>
                     </a>
@@ -162,9 +174,23 @@
     <div class="flex items-center justify-between mb-8">
         <div>
             <h2 class="text-2xl font-extrabold text-white tracking-tight flex items-center">
-                <i class="fa-solid fa-bolt text-amber-400 mr-2.5"></i> Danh Sách Sự Kiện Đang Mở Bán
+                @if($saleStatus === 'closed')
+                    <i class="fa-solid fa-lock text-amber-400 mr-2.5"></i> Danh Sách Sự Kiện Đã Đóng Cổng
+                @elseif($saleStatus === 'open')
+                    <i class="fa-solid fa-bolt text-amber-400 mr-2.5"></i> Danh Sách Sự Kiện Đang Mở Bán
+                @else
+                    <i class="fa-solid fa-bolt text-amber-400 mr-2.5"></i> Danh Sách Sự Kiện Sắp Diễn Ra
+                @endif
             </h2>
-            <p class="text-xs text-slate-400 mt-1">Cập nhật thời gian thực các concert và đại nhạc hội sắp diễn ra</p>
+            <p class="text-xs text-slate-400 mt-1">
+                @if($saleStatus === 'closed')
+                    Các sự kiện đã đóng cổng đặt vé online trước giờ diễn 24 giờ
+                @elseif($saleStatus === 'open')
+                    Các concert đang mở bán vé trực tuyến sẵn sàng đặt chỗ ngay
+                @else
+                    Cập nhật thời gian thực các concert và đại nhạc hội sắp diễn ra
+                @endif
+            </p>
         </div>
         <span class="text-xs text-slate-400 font-medium">Tìm thấy {{ $events->total() }} sự kiện</span>
     </div>

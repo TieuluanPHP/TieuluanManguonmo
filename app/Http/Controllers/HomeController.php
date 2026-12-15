@@ -19,9 +19,13 @@ class HomeController extends Controller
         $venues = Venue::all();
         $artists = Artist::all();
 
+        $now = now();
+        $bookingCutoff = $now->copy()->addDay();
+        $saleStatus = (string) $request->get('sale_status', '');
+
         $query = Event::with(['category', 'venue', 'artist', 'ticketTypes'])
             ->where('status', 'approved')
-            ->where('event_date', '>', now())
+            ->where('event_date', '>', $now)
             ->orderBy('event_date', 'asc');
 
         if ($request->filled('category')) {
@@ -45,6 +49,16 @@ class HomeController extends Controller
                         $artistQuery->where('name', 'like', $keyword);
                     });
             });
+        }
+
+        if ($saleStatus === 'open') {
+            $query->where('event_date', '>', $bookingCutoff)
+                ->where('is_under_maintenance', false);
+        } elseif ($saleStatus === 'closed') {
+            $query->where('event_date', '<=', $bookingCutoff)
+                ->where('is_under_maintenance', false);
+        } else {
+            $saleStatus = '';
         }
 
         $events = $query->paginate(12)->withQueryString();
@@ -85,6 +99,7 @@ class HomeController extends Controller
             'categories',
             'venues',
             'artists',
+            'saleStatus',
             'featuredEvent',
             'featureableEvents',
             'averageRatingFormatted',

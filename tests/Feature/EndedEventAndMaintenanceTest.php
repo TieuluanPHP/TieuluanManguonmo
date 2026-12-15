@@ -193,19 +193,27 @@ class EndedEventAndMaintenanceTest extends TestCase
             ->assertSessionHas('error');
     }
 
-    public function test_editing_unsold_open_concert_sets_maintenance_mode_and_blocks_booking_until_saved_or_reopened(): void
+    public function test_editing_unsold_open_concert_keeps_selling_until_organizer_enables_maintenance(): void
     {
         $this->actingAs($this->organizer);
 
-        // Entering edit page on unsold open event activates maintenance mode automatically
+        // Opening edit page on unsold open event does NOT automatically enable maintenance mode
         $editPage = $this->get(route('organizer.events.edit', $this->openUnsoldEvent->id));
         $editPage->assertStatus(200);
-        $editPage->assertSee('ĐANG BẢO TRÌ');
+        $editPage->assertSee('Bật Bảo Trì');
+
+        $this->openUnsoldEvent->refresh();
+        $this->assertFalse($this->openUnsoldEvent->isUnderMaintenance());
+
+        // When organizer explicitly turns on maintenance mode, customer booking is blocked via UI, API, and checkout
+        $this->from(route('organizer.events.edit', $this->openUnsoldEvent->id))
+            ->post(route('organizer.events.maintenance', $this->openUnsoldEvent->id), ['enabled' => 1])
+            ->assertRedirect(route('organizer.events.edit', $this->openUnsoldEvent->id))
+            ->assertSessionHas('success');
 
         $this->openUnsoldEvent->refresh();
         $this->assertTrue($this->openUnsoldEvent->isUnderMaintenance());
 
-        // Customer sees maintenance status and cannot book via UI, API, or checkout
         $this->actingAs($this->customer);
 
         $home = $this->get(route('home'));

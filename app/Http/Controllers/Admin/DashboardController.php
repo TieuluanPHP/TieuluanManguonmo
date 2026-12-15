@@ -26,7 +26,7 @@ class DashboardController extends Controller
         $totalGrossVolume = Order::where('status', 'paid')->sum('total_amount');
         $totalDeposits = WalletTransaction::where('type', 'deposit')->sum('amount');
         $pendingWithdrawalsCount = Withdrawal::where('status', 'pending')->count();
-        $unreadContactsCount = ContactMessage::where('status', 'unread')->count();
+        $unreadContactsCount = ContactMessage::where('status', '!=', 'responded')->count();
 
         // Recent items needing attention
         $recentPendingEvents = Event::with(['organizer', 'category', 'venue'])

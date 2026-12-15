@@ -102,35 +102,44 @@ class DatabaseSeeder extends Seeder
             'city' => 'Hà Nội',
         ]);
 
-        // 6. Artists
-        $a1 = Artist::create([
-            'name' => 'Sơn Tùng M-TP',
-            'bio' => 'Nghệ sĩ biểu diễn hàng đầu V-Pop với hàng loạt kỷ lục âm nhạc quốc tế.',
-            'image' => 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=800&q=80',
-        ]);
+        // 6. Artists (matched with local portraits in public/images/artists)
+        $catalog = DemoEventsSeeder::artistCatalog();
 
-        $a2 = Artist::create([
-            'name' => 'Đen Vâu',
-            'bio' => 'Rapper mộc mạc mang đến những bản rap truyền cảm hứng và triết lý sống.',
-            'image' => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
-        ]);
+        $a1 = Artist::firstOrCreate(
+            ['name' => $catalog['son-tung']['name']],
+            ['bio' => $catalog['son-tung']['bio'], 'image' => $catalog['son-tung']['image']]
+        );
 
-        $a3 = Artist::create([
-            'name' => 'SOOBIN',
-            'bio' => 'Hoàng tử R&B với chất giọng lôi cuốn và khả năng trình diễn sân khấu đỉnh cao.',
-            'image' => 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
-        ]);
+        $a2 = Artist::firstOrCreate(
+            ['name' => $catalog['den-vau']['name']],
+            ['bio' => $catalog['den-vau']['bio'], 'image' => $catalog['den-vau']['image']]
+        );
+
+        $a3 = Artist::firstOrCreate(
+            ['name' => $catalog['soobin']['name']],
+            ['bio' => $catalog['soobin']['bio'], 'image' => $catalog['soobin']['image']]
+        );
+
+        $a4 = Artist::firstOrCreate(
+            ['name' => $catalog['noo-phuoc-thinh']['name']],
+            ['bio' => $catalog['noo-phuoc-thinh']['bio'], 'image' => $catalog['noo-phuoc-thinh']['image']]
+        );
+
+        $a5 = Artist::firstOrCreate(
+            ['name' => $catalog['dong-nhi']['name']],
+            ['bio' => $catalog['dong-nhi']['bio'], 'image' => $catalog['dong-nhi']['image']]
+        );
 
         // 7. Event 1: Seated Concert (Concert Ngồi)
         $event1 = Event::create([
             'organizer_id' => $organizer->id,
             'category_id' => $catModels['pop-music']->id,
             'venue_id' => $v1->id,
-            'artist_id' => $a3->id,
+            'artist_id' => $a4->id,
             'title' => 'Anh Trai Say Hi - Live Concert 2026',
             'slug' => 'anh-trai-say-hi-live-concert-2026',
             'description' => 'Đại nhạc hội bùng nổ cảm xúc với sân khấu ánh sáng đẳng cấp quốc tế. Hơn 30 tiết mục được dàn dựng công phu cùng dàn nghệ sĩ tài năng nhất.',
-            'poster_image' => 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=80',
+            'poster_image' => $catalog['noo-phuoc-thinh']['concert_poster'],
             'event_date' => now()->addDays(25)->setTime(19, 30),
             'event_type' => 'seated',
             'status' => 'approved',
@@ -199,7 +208,7 @@ class DatabaseSeeder extends Seeder
             'title' => 'Show Của Đen - Live in Saigon 2026',
             'slug' => 'show-cua-den-live-in-saigon-2026',
             'description' => 'Đêm nhạc đặc biệt dành riêng cho các Đồng Âm. Không gian âm nhạc mộc mạc, gần gũi và đầy ắp những câu chuyện được kể bằng giai điệu.',
-            'poster_image' => 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80',
+            'poster_image' => $catalog['den-vau']['concert_poster'],
             'event_date' => now()->addDays(15)->setTime(20, 00),
             'event_type' => 'standing',
             'status' => 'approved',
@@ -232,7 +241,7 @@ class DatabaseSeeder extends Seeder
             'title' => 'Sky Tour - Kỷ Niệm 10 Năm Âm Nhạc',
             'slug' => 'sky-tour-ky-niem-10-nam-am-nhac',
             'description' => 'Đại nhạc hội bùng nổ cảm xúc đã diễn ra thành công rực rỡ với sự tham gia của hơn 15.000 khán giả cuồng nhiệt. Sự kiện đã kết thúc và toàn bộ cổng bán vé đã được đóng lại.',
-            'poster_image' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80',
+            'poster_image' => $catalog['son-tung']['concert_poster'],
             'event_date' => now()->subDays(12)->setTime(19, 00),
             'event_type' => 'standing',
             'status' => 'approved',
@@ -261,11 +270,11 @@ class DatabaseSeeder extends Seeder
             'organizer_id' => $organizer->id,
             'category_id' => $catModels['edm-festival']->id,
             'venue_id' => $v1->id,
-            'artist_id' => $a3->id,
+            'artist_id' => $a5->id,
             'title' => 'Ravolution Music Festival 2026',
             'slug' => 'ravolution-music-festival-sap-bat-dau',
             'description' => 'Lễ hội âm nhạc điện tử cuồng nhiệt quy tụ hàng nghìn bạn trẻ. Sự kiện sẽ diễn ra trong vài giờ tới nên cổng bán vé trực tuyến đã tự động đóng 24 giờ trước để chốt danh sách.',
-            'poster_image' => 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=1200&q=80',
+            'poster_image' => $catalog['dong-nhi']['concert_poster'],
             'event_date' => now()->addHours(14),
             'event_type' => 'standing',
             'status' => 'approved',
